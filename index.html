@@ -172,11 +172,33 @@ const mapErr=e=>{const code=e?.code||'';if(code==='42501'||/row-level security/i
 const uid=()=>{const a=crypto.getRandomValues(new Uint8Array(12));return Array.from(a,b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('')};
 const merge=(a,b)=>{if(!a||typeof a!=='object'||Array.isArray(a)||!b||typeof b!=='object'||Array.isArray(b))return b;const o={...a};for(const k in b)o[k]=(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))?merge(a[k],b[k]):b[k];return o};
 const clone=o=>JSON.parse(JSON.stringify(o));
+/* Guardado inmediato en pantalla; el envío al servidor va en cola, en orden, con reintentos */
+const cola=[];let enviando=false;const pendDoc=new Map();
+const aviso=()=>{let b=document.getElementById('av_sync');const n=cola.length+(enviando?1:0);
+ if(!b){b=document.createElement('div');b.id='av_sync';b.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;background:#5b1a2e;color:#fff;font:700 14px system-ui;padding:6px 12px;border-radius:20px;box-shadow:0 2px 8px #0004;transition:opacity .3s';document.body.appendChild(b)}
+ b.textContent=n?'Enviando '+n+'…':'Todo guardado ✓';b.style.opacity=n?'1':'0'};
+const tst=(t,bad)=>{try{window.toast?window.toast(t,bad):alert(t)}catch(e){}};
+function enviar(col,id,fn,revertir){const k=col+'/'+id;pendDoc.set(k,(pendDoc.get(k)||0)+1);cola.push({col,id,k,fn,revertir,n:0});aviso();bombear()}
+async function bombear(){if(enviando)return;enviando=true;
+ while(cola.length){const t=cola[0];aviso();let err=null;
+  try{const r=await t.fn();err=r&&r.error||null}catch(e){err=e}
+  const red=err&&!(err.code&&/^(42|P0|23)/.test(String(err.code)))&&!/row-level|permission/i.test(err.message||'');
+  if(err&&red&&t.n<5){t.n++;aviso();await new Promise(r=>setTimeout(r,[1,2,4,8,15][t.n-1]*1000));continue}
+  cola.shift();pendDoc.set(t.k,pendDoc.get(t.k)-1);if(!pendDoc.get(t.k))pendDoc.delete(t.k);
+  if(err){console.error('No se guardó',t.k,err);try{t.revertir()}catch(e){}emit(t.col);
+   tst(red?'No hay señal: un registro no se pudo guardar. Revise y vuelva a hacerlo.':'No tiene permiso para guardar eso.',true);
+   try{await cargar(t.col);emit(t.col)}catch(e){}}}
+ enviando=false;aviso()}
+window.addEventListener('beforeunload',e=>{if(cola.length||enviando){e.preventDefault();e.returnValue='Hay datos enviándose'}});
 function docRef(path){const {col,id}=split(path);return{id,path,
  async get(){if(!loaded.has(col))await cargar(col);return snapDoc(id,colMap(col).get(id))},
- async set(d){d=clone(d);const {error}=await sb.from('docs').upsert({col,id,data:d});if(error)throw mapErr(error);colMap(col).set(id,d);emit(col)},
- async update(d){d=clone(d);const {data,error}=await sb.rpc('doc_merge',{p_col:col,p_id:id,p_patch:d});if(error)throw mapErr(error);colMap(col).set(id,data);emit(col)},
- async delete(){const {error}=await sb.from('docs').delete().eq('col',col).eq('id',id);if(error)throw mapErr(error);colMap(col).delete(id);emit(col)},
+ async set(d){d=clone(d);const m=colMap(col),prev=m.get(id);m.set(id,d);emit(col);
+  enviar(col,id,()=>sb.from('docs').upsert({col,id,data:d}),()=>{prev===undefined?m.delete(id):m.set(id,prev)})},
+ async update(d){d=clone(d);const m=colMap(col),prev=m.get(id);if(prev===undefined&&loaded.has(col))throw{code:'invalid_argument',message:'No existe'};
+  m.set(id,merge(prev||{},d));emit(col);
+  enviar(col,id,()=>sb.rpc('doc_merge',{p_col:col,p_id:id,p_patch:d}),()=>{prev===undefined?m.delete(id):m.set(id,prev)})},
+ async delete(){const m=colMap(col),prev=m.get(id);m.delete(id);emit(col);
+  enviar(col,id,()=>sb.from('docs').delete().eq('col',col).eq('id',id),()=>{if(prev!==undefined)m.set(id,prev)})},
  onSnapshot(next,err){const f=()=>next(snapDoc(id,colMap(col).get(id)));if(!subs.has(col))subs.set(col,new Set());subs.get(col).add(f);
   (loaded.has(col)?Promise.resolve():cargar(col)).then(f,e=>err&&err(mapErr(e)));return()=>subs.get(col).delete(f)},
  collection(p){return colRef(path+'/'+p)}}}
@@ -204,7 +226,7 @@ async function arrancar(session){
  window.AV_ME=me;try{if(me.nombre)localStorage.setItem('av_trab',me.nombre)}catch(e){}
  L.hidden=true;if(iniciado)return;iniciado=true;
  sb.channel('docs-cambios').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{const r=p.new&&p.new.col?p.new:p.old;if(!r||!r.col)return;
-  if(p.eventType==='DELETE'){colMap(r.col).delete(r.id)}else colMap(r.col).set(r.id,p.new.data);emit(r.col)}).subscribe();
+  if(pendDoc.get(r.col+'/'+r.id))return;if(p.eventType==='DELETE'){colMap(r.col).delete(r.id)}else colMap(r.col).set(r.id,p.new.data);emit(r.col)}).subscribe();
  window.claude={use:async n=>n==='db'?db:n==='assets'?assets:null};
 }
 sb.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY'){L.hidden=false;setModo('nueva');return}
@@ -959,7 +981,7 @@ function render(){const x=VIEWS[V.v]||VIEWS.inicio;app.innerHTML=typeof x==='fun
 let raf=0;function refresh(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const x=VIEWS[V.v],ae=document.activeElement;if((!x||typeof x==='function')&&!(ae&&(ae.id==='buscar'||ae.id==='mes')))render();estadoTxt();sincAlimento()})}
 function estadoTxt(){if(dbOk===false){estado.textContent='No hay conexión con la base de datos.';return}
  estado.textContent=loaded.size>=NSUB?'':(slow?'Sin señal o lento: los datos pueden no estar al día.':'Cargando datos…')}
-function toast(t,bad){toastEl.textContent=t;toastEl.className='on'+(bad?' bad':'');clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.className='',bad?5000:2200)}
+window.toast=(...a)=>toast(...a);function toast(t,bad){toastEl.textContent=t;toastEl.className='on'+(bad?' bad':'');clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.className='',bad?5000:2200)}
 function filtrar(q){q=q.trim().toLowerCase();for(const c of app.querySelectorAll('#lista [data-q]')){const ok=!q||c.dataset.q.includes(q);if(c.classList.contains('gj'))c.classList.toggle('dim',!ok);else c.style.display=ok?'':'none'}}
 function calc(){const f=app.querySelector('form[data-f=aplicar],form[data-f=medicar]');if(f){const d=new FormData(f),m=med(d.get('medId'));
  $('#uni').textContent=m?'En '+m.unidad+' · quedan '+fN(stockMed(m.id))+' '+m.unidad:'Escoja primero el medicamento';
@@ -1187,8 +1209,8 @@ const H={
   toast('Hola, '+n);pila.length=0;V={v:'inicio'};render()}
 };
 app.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,h=H[f.dataset.f];if(!h)return;
- const bt=f.querySelectorAll('button[type=submit]');bt.forEach(b=>b.disabled=true);
- try{const r=await h(new FormData(f));if(typeof r==='string'){const er=f.querySelector('#err');if(er)er.textContent=r;toast(r,true)}}finally{bt.forEach(b=>b.disabled=false)}});
+ const bt=[...f.querySelectorAll('button[type=submit]')],tx=bt.map(b=>b.innerHTML);bt.forEach(b=>{b.disabled=true;b.innerHTML='Guardando…'});
+ try{const r=await h(new FormData(f));if(typeof r==='string'){const er=f.querySelector('#err');if(er)er.textContent=r;toast(r,true)}}finally{bt.forEach((b,i)=>{b.disabled=false;b.innerHTML=tx[i]})}});
 
 async function desde(){if(cfgReady&&!S.cfg.alimentoDesde)await db.doc('config/general').set({...S.cfg,alimentoDesde:hoy()})}
 async function subirFoto(file){toast('Subiendo foto…');let blob=file;
