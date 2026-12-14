@@ -562,6 +562,7 @@ VIEWS.semen=()=>{const a=+S.cfg.celoMin||5,b=+S.cfg.celoMax||8,L=activas().filte
  ${L.length?L.map(c=>{const fd=postDestete(c),pd=addD(fd,a-(+S.cfg.diasSemen||2)),ya=c.semen===fd;return `<div class="chk ${ya?'ok':dif(hoy(),pd)<=0?'due':''}"><span>Cerda #${esc(c.numero)}<small>Destetada ${esc(fcor(fd))} · pedir semen el ${esc(fcor(pd))} · celo ${esc(fcor(addD(fd,a)))} al ${esc(fcor(addD(fd,b)))}</small></span>${ya?'<span>Pedido ✓</span>':esAdmin()?`<button class="del" type="button" data-semen="${esc(c.id)}">Ya lo pedí</button>`:'<span>Pendiente</span>'}</div>`}).join(''):'<div class="empty">No hay cerdas destetadas esperando celo.</div>'}`};
 VIEWS.cuenta=()=>{const me=window.AV_ME||{};return `${back}<h2 class="ttl">Mi cuenta</h2>${kv([['Nombre',me.nombre||'—'],['Cédula',me.cedula||'—'],['Permiso',me.rol==='admin'?'Administrador':'Encargado']])}
  ${me.rol==='admin'?`<button class="btn p" type="button" data-go="acceso">Personas con acceso</button>`:''}
+ <button class="btn s" type="button" data-go="f" data-k="miClave">Cambiar mi clave</button>
  <button class="btn warn" type="button" data-salir>Salir de esta cuenta</button>`};
 VIEWS.acceso={form:1,h:()=>`${back}<h2 class="ttl">Personas con acceso</h2><p style="font-weight:700">Solo estas personas pueden entrar. Para que alguien entre: agréguelo aquí con su cédula y dígale que entre a la página y toque “Es mi primera vez: crear mi clave”.</p>
  <form data-f="miembro" class="sec"><h3>Agregar persona</h3>${txt('nombre','Nombre')}<label class="f">Cédula</label><input type="text" name="cedula" inputmode="numeric" autocomplete="off" placeholder="Solo números">
@@ -833,6 +834,10 @@ F.pcMuerte=()=>`<h2 class="ttl">Murió un animal · ${AR[AV()].nom} corral ${esc
 F.venta=()=>{const n=+corral(V.corral,'cb').n||0;return `<h2 class="ttl">Venta · Ceba corral ${esc(V.corral)}</h2><form data-f="venta"><label class="f">¿Cuántos animales se vendieron?</label><p class="hint">En el corral hay ${n}</p>${stepper('n','',1)}
  <label class="f">Peso total en pie (kg)</label>${stepper('peso','',5)}<label class="f">Precio por kilo</label><input type="number" inputmode="numeric" name="precio" placeholder="$">
  <div class="calc" id="venta"></div>${txt('comprador','Comprador (opcional)')}<p class="auto">La fecha y la hora se guardan solas.</p>${fin()}</form>`};
+F.miClave=()=>`<h2 class="ttl">Cambiar mi clave</h2><form data-f="miClave">
+ <label class="f">Clave actual</label><input type="password" name="actual" autocomplete="current-password">
+ <label class="f">Clave nueva (mínimo 6)</label><input type="password" name="nueva" autocomplete="new-password" minlength="6">
+ <label class="f">Repita la clave nueva</label><input type="password" name="nueva2" autocomplete="new-password" minlength="6">${fin('Cambiar mi clave')}</form>`;
 F.claveNueva=()=>`<h2 class="ttl">Poner clave nueva</h2><p style="font-weight:700">Escriba la clave nueva y dígasela a la persona. Después ella entra con su cédula y esa clave.</p><form data-f="claveNueva"><label class="f">Clave nueva (mínimo 6)</label><input type="text" name="clave" autocomplete="off" minlength="6">${fin('Guardar clave nueva')}</form>`;
 F.pedido=()=>{const al=V.x==='alimento',L=al?S.alis:S.meds;return `<h2 class="ttl">Pedir ${al?'alimento':'medicina'}</h2><form data-f="pedido">
  ${L.length?`<p class="hint">Ponga la cantidad solo en lo que haga falta.</p>`+L.map(x=>`<label class="f">${esc(x.nombre)}<small class="muted" style="display:block;font-size:15px">Quedan ${esc(al?fKg(stockAli(x.id),x):fMed(x,stockMed(x.id)))}</small></label>${stepper('q_'+x.id,'',1)}<p class="hint">${al?'bultos':'frascos'}</p>`).join(''):''}
@@ -1107,6 +1112,9 @@ const H={
   return await guardar(async()=>{await setCorral(a,k,{n:(+c.n||0)-1});await db.collection('eventos').add({tipo:'muertePC',area:a,corral:k,n:1,causa:ca,foto,fecha:hoy(),...marca()})},'Muerte guardada')&&atras()},
  async venta(d){const k=V.corral,c=corral(k,'cb'),n=N(d.get('n')),p=N(d.get('peso')),pr=N(d.get('precio'));if(!(n>0))return'Escriba cuántos se vendieron.';if(n>(+c.n||0))return'En el corral solo hay '+(+c.n||0)+'.';if(!(p>0))return'Escriba el peso total.';
   return await guardar(async()=>{await setCorral('cb',k,{n:(+c.n||0)-n,...((+c.n||0)-n?{}:{desde:''})});await db.collection('eventos').add({tipo:'ventaCB',area:'cb',corral:k,n,peso:p,precioKg:pr,total:Math.round(p*pr),comprador:T(d,'comprador'),fecha:hoy(),...marca()})},'Venta guardada')&&atras()},
+ async miClave(d){const a=String(d.get('actual')||''),n=String(d.get('nueva')||''),n2=String(d.get('nueva2')||'');if(!a)return'Escriba su clave actual.';if(n.length<6)return'La clave nueva debe tener mínimo 6 letras o números.';if(n!==n2)return'Las dos claves nuevas no son iguales.';
+  const sb=window.AV_SB,{error:e1}=await sb.auth.signInWithPassword({email:window.AV_ME.email,password:a});if(e1)return'La clave actual no es correcta.';
+  const {error}=await sb.auth.updateUser({password:n});if(error)return/different|same/i.test(error.message)?'La clave nueva debe ser distinta a la actual.':'No se pudo cambiar la clave.';toast('Clave cambiada ✓');return atras()},
  async claveNueva(d){const c=String(d.get('clave')||'');if(c.length<6)return'La clave debe tener mínimo 6 letras o números.';const {error}=await window.AV_SB.rpc('admin_cambiar_clave',{p_email:V.x,p_clave:c});
   if(error)return/todav/i.test(error.message)?'Esa persona todavía no ha creado su clave. Dígale que toque “Es mi primera vez”.':'No se pudo cambiar la clave.';toast('Clave cambiada ✓');return atras()},
  async pedido(d){const al=V.x==='alimento',L=al?S.alis:S.meds,items=L.filter(x=>N(d.get('q_'+x.id))>0).map(x=>({nombre:x.nombre,cantidad:N(d.get('q_'+x.id)),unidad:al?'bultos':'frascos'}));
