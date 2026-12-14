@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agrovictoria</title>
+<title>PorcIQ · Agrovictoria</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%20200%22%3E%3Cdefs%3E%3CclipPath%20id%3D%22hc%22%3E%3Cellipse%20cx%3D%22100%22%20cy%3D%22100%22%20rx%3D%2285%22%20ry%3D%2255%22/%3E%3C/clipPath%3E%3C/defs%3E%3Cellipse%20cx%3D%22100%22%20cy%3D%22100%22%20rx%3D%2285%22%20ry%3D%2255%22%20fill%3D%22%23FBAAAE%22/%3E%3Cpath%20clip-path%3D%22url%28%23hc%29%22%20d%3D%22M30%2050%20Q22%20140%20170%20150%20L10%20170%20L5%2040Z%22%20fill%3D%22%23DE9A9C%22/%3E%3Cellipse%20cx%3D%22100%22%20cy%3D%22100%22%20rx%3D%2285%22%20ry%3D%2255%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2213%22/%3E%3Cellipse%20cx%3D%2274%22%20cy%3D%2298%22%20rx%3D%2214%22%20ry%3D%2222%22/%3E%3Cellipse%20cx%3D%22127%22%20cy%3D%2298%22%20rx%3D%2214%22%20ry%3D%2222%22/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="theme-color" content="#F7B3BE">
 <meta name="robots" content="noindex,nofollow"><meta name="x-claude-search" content="Aplicación sencilla para el control de una porcícola desde el celular. Los trabajadores registran cerdas, inseminaciones, revisión de recelo, partos con lechones nacidos, destetes, medicamentos aplicados y alimento gastado o comprado. Muestra avisos de recelos, partos próximos y medicamentos o alimento que se están acabando. Botones grandes, colores rosados, pensada para gente del campo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
@@ -24,12 +27,12 @@ button{cursor:pointer}
 header{background:var(--pk);padding:18px 16px 16px}
 header .in{max-width:760px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
 header h1{font-size:clamp(32px,8vw,46px);font-weight:900;letter-spacing:-.5px}
-header p{margin:2px 0 0;font-weight:700}
+header p{margin:2px 0 0;font-weight:700}.brand{display:flex;align-items:center;gap:12px}.brand .lg{height:clamp(42px,11vw,60px);width:auto;flex:none}.brand h1{line-height:1}
 #quien{background:var(--bg);border:0;border-radius:999px;padding:10px 16px;font-weight:800;min-height:44px}
 #estado{max-width:760px;margin:8px auto 0;padding:0 16px;font-weight:700;color:var(--soft);font-size:16px}
 #estado:empty{display:none}
 </style>
-<header><div class="in"><div><h1>Agrovictoria</h1><p>Control de la porcícola</p></div><button id="quien" type="button">Mi cuenta</button></div></header>
+<header><div class="in"><div class="brand"><svg class="lg" viewBox="8 38 184 124" height="52" aria-hidden="true"><defs><clipPath id="hc_lg"><ellipse cx="100" cy="100" rx="85" ry="55"/></clipPath></defs><ellipse cx="100" cy="100" rx="85" ry="55" fill="#FBAAAE"/><path clip-path="url(#hc_lg)" d="M30 50 Q22 140 170 150 L10 170 L5 40Z" fill="#DE9A9C"/><ellipse cx="100" cy="100" rx="85" ry="55" fill="none" stroke="#000" stroke-width="13"/><ellipse cx="74" cy="98" rx="14" ry="22"/><ellipse cx="127" cy="98" rx="14" ry="22"/></svg><div><h1>PorcIQ</h1><p>Agrovictoria</p></div></div><button id="quien" type="button">Mi cuenta</button></div></header>
 <div id="estado">Cargando datos…</div>
 
 <style>
@@ -122,7 +125,7 @@ form:has([name=para][value=cerda]:checked) .if-cerda,form:has([name=para][value=
 </style>
 <div id="login" hidden>
  <div class="box">
-  <h1>Agrovictoria</h1>
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><svg class="ll" viewBox="8 38 184 124" height="44" aria-hidden="true"><defs><clipPath id="hc_ll"><ellipse cx="100" cy="100" rx="85" ry="55"/></clipPath></defs><ellipse cx="100" cy="100" rx="85" ry="55" fill="#FBAAAE"/><path clip-path="url(#hc_ll)" d="M30 50 Q22 140 170 150 L10 170 L5 40Z" fill="#DE9A9C"/><ellipse cx="100" cy="100" rx="85" ry="55" fill="none" stroke="#000" stroke-width="13"/><ellipse cx="74" cy="98" rx="14" ry="22"/><ellipse cx="127" cy="98" rx="14" ry="22"/></svg><div><h1 style="margin:0;line-height:1">PorcIQ</h1><div style="font-weight:700;font-size:15px">Agrovictoria</div></div></div>
   <p id="ltit">Entre con su cédula y su clave.</p>
   <form id="lform" autocomplete="on">
    <label for="lemail">Cédula</label><input id="lemail" type="text" inputmode="numeric" autocomplete="username" required placeholder="Solo números">
