@@ -800,7 +800,7 @@ F.traspaso=()=>`<h2 class="ttl">Traspaso de lechones · ${tit(C0())}</h2><form d
  <label class="f">¿Qué pasó?</label>${opts('tipo',[['dio','Esta cerda DIO lechones'],['recibio','Esta cerda RECIBIÓ lechones']],'dio')}
  <label class="f">¿Con cuál hembra?</label>${selCerda('otra','','— Escoge la hembra —',c=>c.id!==V.id&&estadoDe(c)==='lactando')}
  <label class="f">N° de lechones</label>${stepper('n',1)}${fecha()}${fin()}</form>`;
-F.destete=()=>{const ci=CI(),d=ci?.destete||{};return `<h2 class="ttl">${ci?.destete?'Corregir destete':esAdmin()?'Destetar':'Destetar hoy'} · ${tit(C0())}</h2><form data-f="destete">${fecha('fecha','Fecha de destete',d.fecha)}
+F.destete=()=>{const ci=CI(),d=ci?.destete||{};return `<h2 class="ttl">${ci?.destete?'Corregir destete':esAdmin()?'Destetar':'Destetar hoy'} · ${tit(C0())}</h2><form data-f="destete">${fecha('fecha','Fecha de destete',d.fecha||(esAdmin()&&ci?.parto?.fecha?(()=>{const e=addD(ci.parto.fecha,+S.cfg.diasDestete||21);return e<hoy()?e:hoy()})():undefined))}
  <label class="f">Destetados</label>${stepper('n',d.n??saldo(ci)??'')}<label class="f">Peso camada destete (kg)</label>${stepper('peso',d.peso??'',.5)}
  <label class="f">C.C. al destete (opcional)</label>${opts('cc',['1','1.5','2','2.5','3','3.5','4','4.5','5'].map(x=>[x,x]),String(ci?.cc?.D?.cc||''))}
  ${ci?.destete?'':`<label class="f">¿A qué corral de pre-ceba van los lechones?</label><p class="hint">Si se vendieron, escoja Vendidos</p>${opts('corral',[...Array.from({length:nC('pc')},(_,i)=>[String(i+1),'Corral '+(i+1)+'<small>'+(+corral(String(i+1),'pc').n||0)+' animales</small>']),['','Vendidos / ninguno']],'')}`}
