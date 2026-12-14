@@ -332,12 +332,12 @@ const fPeso=n=>'$'+Math.round(+n||0).toLocaleString('es-CO');
 const cuando=f=>{const d=dif(hoy(),f);return d===0?'hoy':d===1?'mañana':d===-1?'ayer':d>0?'en '+d+' días':'hace '+(-d)+' días'};
 const semana=f=>{if(!f)return'—';const d=parse(f);d.setDate(d.getDate()+3-((d.getDay()+6)%7));const w=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-w)/864e5-3+((w.getDay()+6)%7))/7)};
 const ESTADOS={vacia:'Vacía',inseminada:'Inseminada',prenada:'Preñada',lactando:'Con lechones'};
-const CHK0=()=>{const a=+S.cfg.recelo1||21,b=+S.cfg.recelo2||42;return[['r1','Primer recelo',a-3,a+3],['r2','Segundo recelo',b-3,b+3]]};
+const CHK0=()=>{const g=S.cfg,a1=+g.r1a||18,b1=Math.max(a1,+g.r1b||23),a2=+g.r2a||30,b2=Math.max(a2,+g.r2b||33);return[['r1','Primer recelo',a1,b1],['r2','Segundo recelo',a2,b2]]};
 const esAdmin=()=>!window.AV_ME||window.AV_ME.rol==='admin';
 function chkHab(ci,k){const fm=fMonta(ci);if(!fm)return'Primero registre la inseminación';if(ci.vacia)return'Primero insemínela de nuevo';if(ci.parto?.fecha)return'Ya parió';const c=CHK0().find(x=>x[0]===k),d=dif(fm,hoy());if(k==='r2'&&ci.checks?.r1?.r!=='ok')return'Primero haga el primer recelo';if(d<c[2])return'Se habilita el '+fdia(addD(fm,c[2]));return''}
 const confirmada=ci=>ci?.checks?.r2?.r==='ok';
 const CC=[['S','Servicio',0],['d30','30 días',30],['d60','60 días',60],['d90','90 días',90],['P','Parto',null],['D','Destete',null]];
-const DEF={diasVentaPC:15,celoMin:5,celoMax:8,diasSemen:2,corralesN:4,cebaN:2,jaulas:8,jaulasG:30,recelo1:21,recelo2:42,diasAntes:10,diasGestacion:114,diasDestete:21,trabajadores:[],granja:'Agrovictoria',sanidad:[]};
+const DEF={diasVentaPC:15,celoMin:5,celoMax:8,diasSemen:2,corralesN:4,cebaN:2,jaulas:8,jaulasG:30,r1a:18,r1b:23,r2a:30,r2b:33,diasAntes:10,diasGestacion:114,diasDestete:21,trabajadores:[],granja:'Agrovictoria',sanidad:[]};
 const S={pedidos:[],comida:[],cerdas:[],eventos:[],ciclos:[],lechones:[],consumo:[],meds:[],movMed:[],alis:[],movAli:[],cfg:{...DEF}};
 const NSUB=12,loaded=new Set();
 let db=null,assets=null,cfgReady=false,dbOk=null,slow=false;
@@ -819,7 +819,8 @@ F.ajustes=()=>{const g=S.cfg,it=(n,l,v)=>`<div class="aji"><label for="aj_${n}">
  return `<h2 class="ttl">Ajustes</h2><form data-f="ajustes">
  <div class="aji" style="display:flex;gap:10px;align-items:center"><label for="aj_granja" style="min-height:0;margin:0">Granja</label><input type="text" id="aj_granja" name="granja" value="${esc(g.granja||'')}" style="min-height:40px;font-size:17px;padding:6px 10px"></div>
  <h3 class="ajh">Instalaciones</h3><div class="ajg" style="grid-template-columns:repeat(4,minmax(0,1fr))">${it('jaulas','Jaulas maternidad',g.jaulas||8)}${it('jaulasG','Jaulas gestación',g.jaulasG||30)}${it('corralesN','Corrales pre-ceba',g.corralesN||4)}${it('cebaN','Corrales ceba',g.cebaN||2)}</div>
- <h3 class="ajh">Gestación</h3><div class="ajg">${it('recelo1','1er recelo (día)',g.recelo1||21)}${it('recelo2','2do recelo (día)',g.recelo2||42)}${it('diasGestacion','Días de gestación',g.diasGestacion)}${it('diasLact','Lactancia antes del parto (días)',g.diasLact||5)}${it('diasAntes','Pasar a jaula (días antes)',g.diasAntes||10)}</div>
+ <h3 class="ajh">Gestación</h3><div class="ajg">${it('r1a','1er recelo desde (día)',g.r1a||18)}${it('r1b','1er recelo hasta (día)',g.r1b||23)}${it('r2a','2do recelo desde (día)',g.r2a||30)}${it('r2b','2do recelo hasta (día)',g.r2b||33)}${it('diasGestacion','Días de gestación',g.diasGestacion)}</div>
+ <h3 class="ajh">Antes del parto</h3><div class="ajg">${it('diasAntes','Pasar a jaula (días antes)',g.diasAntes||10)}${it('diasLact','Lactancia antes del parto (días)',g.diasLact||5)}</div>
  <h3 class="ajh">Maternidad y destete</h3><div class="ajg">${it('diasDestete','Días al destete',g.diasDestete)}${it('celoMin','Celo desde (día)',g.celoMin||5)}${it('celoMax','Celo hasta (día)',g.celoMax||8)}${it('diasSemen','Pedir semen (días antes)',g.diasSemen||2)}${it('diasVentaPC','Vender lechones (días)',g.diasVentaPC||15)}</div>
  <div class="two" style="gap:10px;margin-top:6px"><div><label class="f" style="font-size:16px">Plan sanitario</label><p class="hint" style="font-size:14px">Una vacuna por renglón: nombre, coma, días después de la monta. Ej: Parvovirus, 84</p><textarea name="sanidad" rows="4">${esc(plan().map(p=>p.nombre+(p.dia!=null?', '+p.dia:'')).join('\n'))}</textarea></div>
  <div><label class="f" style="font-size:16px">Trabajadores</label><p class="hint" style="font-size:14px">Un nombre por renglón</p><textarea name="trabajadores" rows="4">${esc((g.trabajadores||[]).join('\n'))}</textarea></div></div>${fin()}</form>`};
@@ -1158,7 +1159,7 @@ const H={
    const kb=kgB(ali(id))||N(d.get('kgBulto'))||40;await db.collection('movAli').add({aliId:id,tipo:'compra',bultos:bu,kg:bu*kb,costo:N(d.get('costo')),proveedor:T(d,'proveedor'),fecha:d.get('fecha')||hoy(),...marca()})})&&atras()},
  async ajustes(d){if(!cfgReady)return'Espere a que carguen los datos.';
   const san=T(d,'sanidad').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)[,;]\s*(-?\d+)\s*$/);return m?{nombre:m[1].trim(),dia:+m[2]}:{nombre:l,dia:null}});
-  const o={...S.cfg,diasVentaPC:N(d.get('diasVentaPC'))||15,celoMin:N(d.get('celoMin'))||5,celoMax:N(d.get('celoMax'))||8,diasSemen:N(d.get('diasSemen'))||2,diasLact:N(d.get('diasLact'))||5,recelo1:N(d.get('recelo1'))||21,recelo2:N(d.get('recelo2'))||42,diasAntes:N(d.get('diasAntes'))||10,jaulas:N(d.get('jaulas'))||8,jaulasG:N(d.get('jaulasG'))||30,corralesN:N(d.get('corralesN'))||4,cebaN:N(d.get('cebaN'))||2,granja:T(d,'granja'),diasGestacion:N(d.get('diasGestacion'))||114,diasDestete:N(d.get('diasDestete'))||21,sanidad:san,trabajadores:T(d,'trabajadores').split('\n').map(s=>s.trim()).filter(Boolean)};
+  const o={...S.cfg,diasVentaPC:N(d.get('diasVentaPC'))||15,celoMin:N(d.get('celoMin'))||5,celoMax:N(d.get('celoMax'))||8,diasSemen:N(d.get('diasSemen'))||2,diasLact:N(d.get('diasLact'))||5,r1a:N(d.get('r1a'))||18,r1b:N(d.get('r1b'))||23,r2a:N(d.get('r2a'))||30,r2b:N(d.get('r2b'))||33,diasAntes:N(d.get('diasAntes'))||10,jaulas:N(d.get('jaulas'))||8,jaulasG:N(d.get('jaulasG'))||30,corralesN:N(d.get('corralesN'))||4,cebaN:N(d.get('cebaN'))||2,granja:T(d,'granja'),diasGestacion:N(d.get('diasGestacion'))||114,diasDestete:N(d.get('diasDestete'))||21,sanidad:san,trabajadores:T(d,'trabajadores').split('\n').map(s=>s.trim()).filter(Boolean)};
   return await guardar(()=>db.doc('config/general').set(o))&&atras()},
  async quien(d){const n=T(d,'otro')||d.get('nombre');if(!n)return'Escoja o escriba su nombre.';
   yo=n;try{localStorage.setItem('av_trab',n)}catch(e){}
