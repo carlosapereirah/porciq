@@ -52,6 +52,7 @@ main{max-width:760px;margin:auto;padding:14px 16px 90px}
 .av.g{background:var(--okbg);color:var(--ok)}
 .av b{display:block;font-size:19px}
 .av small{display:block;font-weight:700;font-size:16px;opacity:.85}
+.avg{border-radius:16px}.avg>summary{list-style:none;cursor:pointer}.avg>summary::-webkit-details-marker{display:none}.avg .chev{margin-left:auto;font-size:22px;transition:transform .2s}.avg[open] .chev{transform:rotate(180deg)}.avg .cnt{display:inline-block;min-width:28px;padding:0 8px;border-radius:14px;background:rgba(0,0,0,.12);text-align:center;font-size:16px;vertical-align:middle}.avg .avin{display:grid;gap:6px;padding:6px 0 4px 18px}.avg .avin .av{min-height:52px;padding:10px 12px}.avg .avin .av b{font-size:17px}.avg .avin .av small{font-size:15px}
 .av .dot{flex:none;width:14px;height:14px;border-radius:50%;background:currentColor}
 .card{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:10px}
 .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
@@ -494,9 +495,12 @@ const tit=c=>`Cerda #${esc(c?.numero)}`;
 
 /* ---------- vistas ---------- */
 const VIEWS={};
+const AV_OPEN=new Set();
+const GRUPO=a=>a.k==='check'?'Recelos':a.k==='ingreso'?'Pasar a maternidad':a.k==='monta'?'Celo e inseminación':a.k==='partoVivo'||a.k==='vacia'?'Partos':a.k==='destete'?'Destetes':a.k==='sanidad'?'Plan sanitario':a.go==='semen'?'Pedir semen':a.corral?'Pre-ceba: vender':a.go==='med'?'Medicamentos':a.go==='aliBodega'?'Alimento':'Otros';
+function gruposAv(L){const m=new Map();for(const a of L){const g=GRUPO(a);if(!m.has(g))m.set(g,[]);m.get(g).push(a)}return [...m]}
 VIEWS.inicio=()=>{const L=avisos();return `
 <h2 class="sub" style="margin-top:4px">Avisos</h2>
-<div class="avisos">${L.length?L.map(a=>`<button class="av ${a.r?'r':''}" type="button" data-go="${a.go}" data-id="${esc(a.id||'')}" ${a.corral?`data-area="pc" data-corral="${esc(a.corral)}"`:''}><span class="dot"></span><span><b>${esc(a.t)}</b><small>${esc(a.s)}</small></span></button>`).join(''):`<div class="av g"><span class="dot"></span><span><b>Todo en orden</b><small>No hay nada pendiente por hoy</small></span></div>`}</div>
+<div class="avisos">${L.length?gruposAv(L).map(([g,A])=>{const r=A.some(a=>a.r),urg=A.filter(a=>a.r).length;return `<details class="avg ${r?'r':''}" data-g="${esc(g)}" ${AV_OPEN.has(g)?'open':''}><summary class="av ${r?'r':''}"><span class="dot"></span><span><b>${esc(g)} <span class="cnt">${A.length}</span></b><small>${urg?urg+(urg>1?' urgentes':' urgente')+' · ':''}${esc(A.length===1?A[0].t.replace(/ · Cerda #.*/,'')+(A[0].t.match(/Cerda #.*/)?' · '+A[0].t.match(/Cerda #.*/)[0]:''):A.slice(0,4).map(a=>(a.t.match(/#\S+/)||[a.t])[0]).join(', ')+(A.length>4?'…':''))}</small></span><span class="chev">▾</span></summary><div class="avin">${A.map(a=>`<button class="av ${a.r?'r':''}" type="button" data-go="${a.go}" data-id="${esc(a.id||'')}" ${a.corral?`data-area="pc" data-corral="${esc(a.corral)}"`:''}><span class="dot"></span><span><b>${esc(a.t)}</b><small>${esc(a.s)}</small></span></button>`).join('')}</div></details>`}).join(''):`<div class="av g"><span class="dot"></span><span><b>Todo en orden</b><small>No hay nada pendiente por hoy</small></span></div>`}</div>
 <nav class="tiles">
 <button class="tile" type="button" data-go="gestacion">${IC.pig}<span>Sala de gestación</span></button>
 <button class="tile" type="button" data-go="sala">${IC.caja}<span>Sala de maternidad</span></button>
@@ -996,6 +1000,7 @@ function calc(){const f=app.querySelector('form[data-f=aplicar],form[data-f=medi
  const cm=app.querySelector('form[data-f=comprar]');if(cm){const d=new FormData(cm),m=med(d.get('medId')),u=m?.unidad||d.get('unidad')||'';const t=N(d.get('frascos'))*N(d.get('contenido'));$('#totmed').textContent=t>0?'Total que entra a bodega: '+fN(t)+' '+u:''}
  const p=app.querySelector('form[data-f=parto]');if(p&&$('#nt')){const d=new FormData(p);$('#nt').textContent='Nacidos totales: '+NT({NV:d.get('NV'),NM:d.get('NM'),Mo:d.get('Mo')})}}
 
+app.addEventListener('toggle',e=>{const d=e.target;if(d.classList?.contains('avg'))d.open?AV_OPEN.add(d.dataset.g):AV_OPEN.delete(d.dataset.g)},true);
 app.addEventListener('click',async e=>{const t=e.target;
  const s=t.closest('[data-d]');if(s){const i=s.parentElement.querySelector('input');i.value=Math.max(0,Number(((+i.value||0)+ +s.dataset.d).toFixed(2)));i.dispatchEvent(new Event('input',{bubbles:true}));return}
  if(t.closest('[data-back]'))return atras();
