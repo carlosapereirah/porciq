@@ -309,6 +309,7 @@ form:has([name=motivo][value=Otro]:checked) .if-otromot{display:block}
 .aji label{display:block;font-weight:800;font-size:14px;line-height:1.2;min-height:34px;margin-bottom:4px}
 .aji .step{grid-template-columns:30px minmax(0,1fr) 30px;gap:3px}.aji input[type=number]{-moz-appearance:textfield;appearance:textfield;padding:4px 2px!important}.aji input[type=number]::-webkit-inner-spin-button,.aji input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.aji .step button{min-height:40px;font-size:20px;border-radius:10px;padding:0}.aji .step input{min-height:40px;font-size:18px;padding:4px;border-radius:10px}
 .ajh{font-size:18px;font-weight:900;margin:18px 0 0}
+.mchoo{display:none;margin-top:6px}.mcho:has(option[value=__otro]:checked) .mchoo{display:block}
 .resumen{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.resumen span{background:var(--card);border-radius:999px;padding:6px 12px;font-weight:800;font-size:15px}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="slats" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="none"/><path d="M0 2h10M0 7h10" stroke="#2f8f5f" stroke-width="2.2"/></pattern></defs></svg>
@@ -698,13 +699,14 @@ function extras(c){const N=S.eventos.filter(e=>e.cerdaId===c.id&&e.tipo==='nota'
 /* ---------- formularios de la hoja ---------- */
 const F={};
 const C0=()=>cerda(V.id),CI=()=>cicloAb(V.id);
+const MACHOS0=['PIETRAIN','DUROC','BRUNO','LARGE WHITE PURO','LANDRACE PURO'];
+const machos=()=>(S.cfg.machos&&S.cfg.machos.length?S.cfg.machos:MACHOS0);
+const selMacho=(n,t,v)=>{const L=machos(),otro=v&&!L.includes(v);return `<div class="mcho"><label class="f" style="font-size:16px;margin:10px 0 4px" for="sel_${n}">${t}</label><select name="${n}" id="sel_${n}"><option value="">${n==='m1'?'— Escoja —':'— Ninguno —'}</option>${L.map(x=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(x)}</option>`).join('')}<option value="__otro" ${otro?'selected':''}>Otro…</option></select><input type="text" name="${n}o" value="${otro?esc(v):''}" placeholder="¿Cuál?" autocomplete="off" class="mchoo"></div>`};
 F.monta=()=>{const ci=CI(),ed=V.x==='editar'&&ci,s=ed?ci.servicios?.[ci.servicios.length-1]:null,m=s?.machos||[];
  return `<h2 class="ttl">${V.x==='nueva'?'Inseminar de nuevo':ed?'Corregir inseminación':'Registrar inseminación'} · ${tit(C0())}</h2><form data-f="monta">
  ${fecha('fecha','Fecha de inseminación',s?.fecha)}
  <label class="f">Macho o pajilla</label><p class="hint">Uno por cada servicio</p>
- <input type="text" name="m1" value="${esc(m[0]||'')}" placeholder="1er servicio" autocomplete="off"><div style="height:8px"></div>
- <input type="text" name="m2" value="${esc(m[1]||'')}" placeholder="2do servicio" autocomplete="off"><div style="height:8px"></div>
- <input type="text" name="m3" value="${esc(m[2]||'')}" placeholder="3er servicio" autocomplete="off">
+ ${['1er servicio','2do servicio','3er servicio'].map((t,i)=>selMacho('m'+(i+1),t,m[i]||'')).join('')}
  <p class="muted" style="font-weight:700">El sistema avisa cuándo toca el primer y el segundo recelo. Si pasa los dos, calcula la fecha de parto.</p>${fin()}</form>`};
 F.ciclo=()=>{const ci=CI();return `<h2 class="ttl">Datos de la hoja · ${tit(C0())}</h2><form data-f="ciclo">
  <label class="f">N° de parto</label>${stepper('numParto',ci?.numParto||1)}
@@ -823,6 +825,7 @@ F.ajustes=()=>{const g=S.cfg,it=(n,l,v)=>`<div class="aji"><label for="aj_${n}">
  <h3 class="ajh">Antes del parto</h3><div class="ajg">${it('diasAntes','Pasar a jaula (días antes)',g.diasAntes||10)}${it('diasLact','Lactancia antes del parto (días)',g.diasLact||5)}</div>
  <h3 class="ajh">Maternidad y destete</h3><div class="ajg">${it('diasDestete','Días al destete',g.diasDestete)}${it('celoMin','Celo desde (día)',g.celoMin||5)}${it('celoMax','Celo hasta (día)',g.celoMax||8)}${it('diasSemen','Pedir semen (días antes)',g.diasSemen||2)}${it('diasVentaPC','Vender lechones (días)',g.diasVentaPC||15)}</div>
  <div class="two" style="gap:10px;margin-top:6px"><div><label class="f" style="font-size:16px">Plan sanitario</label><p class="hint" style="font-size:14px">Una vacuna por renglón: nombre, coma, días después de la monta. Ej: Parvovirus, 84</p><textarea name="sanidad" rows="4">${esc(plan().map(p=>p.nombre+(p.dia!=null?', '+p.dia:'')).join('\n'))}</textarea></div>
+ <div><label class="f" style="font-size:16px">Machos o pajillas</label><p class="hint" style="font-size:14px">Uno por renglón. Salen como opciones al inseminar</p><textarea name="machos" rows="4">${esc(machos().join('\n'))}</textarea></div>
  <div><label class="f" style="font-size:16px">Trabajadores</label><p class="hint" style="font-size:14px">Un nombre por renglón</p><textarea name="trabajadores" rows="4">${esc((g.trabajadores||[]).join('\n'))}</textarea></div></div>${fin()}</form>`};
 F.quien=()=>`<h2 class="ttl">¿Quién está usando el celular?</h2><p style="font-weight:700">Así queda guardado quién hizo cada registro.</p><form data-f="quien">
  ${(S.cfg.trabajadores||[]).length?opts('nombre',S.cfg.trabajadores.map(t=>[t,esc(t)]),yo):''}
@@ -1044,7 +1047,7 @@ const H={
   const o={numero:num,linea:T(d,'linea'),nombre:T(d,'nombre'),notas:T(d,'notas')};if(esAdmin()){o.partos=N(d.get('partos'));o.fDestete=d.get('fDestete')||'';if(o.fDestete!==(c.fDestete||''))o.semen=null}
   return await guardar(()=>db.doc('cerdas/'+c.id).update(o))&&atras()},
  async monta(d){const f=d.get('fecha')||hoy();const c=C0(),ci=CI();
-  const s={fecha:f,machos:[T(d,'m1'),T(d,'m2'),T(d,'m3')].filter(Boolean),...marca()},sincro=d.get('sincro')||CI()?.sincro||'';
+  const mv=k=>d.get(k)==='__otro'?T(d,k+'o'):T(d,k),s={fecha:f,machos:[mv('m1'),mv('m2'),mv('m3')].filter(Boolean),...marca()},sincro=d.get('sincro')||CI()?.sincro||'';
   return await guardar(async()=>{
    if(!ci){const ccS={};await db.collection('ciclos').add({cerdaId:c.id,numParto:(+c.partos||0)+1,fDesteteAnt:lastDestete(c.id),servicios:[s],sincro,checks:{},cc:ccS,sanidad:{},abierto:true,...marca()})}
    else if(V.x==='editar'&&ci.servicios?.length){const sv=[...ci.servicios];sv[sv.length-1]={...sv[sv.length-1],fecha:f,machos:s.machos};await upCi({servicios:sv,sincro})}
@@ -1159,7 +1162,7 @@ const H={
    const kb=kgB(ali(id))||N(d.get('kgBulto'))||40;await db.collection('movAli').add({aliId:id,tipo:'compra',bultos:bu,kg:bu*kb,costo:N(d.get('costo')),proveedor:T(d,'proveedor'),fecha:d.get('fecha')||hoy(),...marca()})})&&atras()},
  async ajustes(d){if(!cfgReady)return'Espere a que carguen los datos.';
   const san=T(d,'sanidad').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)[,;]\s*(-?\d+)\s*$/);return m?{nombre:m[1].trim(),dia:+m[2]}:{nombre:l,dia:null}});
-  const o={...S.cfg,diasVentaPC:N(d.get('diasVentaPC'))||15,celoMin:N(d.get('celoMin'))||5,celoMax:N(d.get('celoMax'))||8,diasSemen:N(d.get('diasSemen'))||2,diasLact:N(d.get('diasLact'))||5,r1a:N(d.get('r1a'))||18,r1b:N(d.get('r1b'))||23,r2a:N(d.get('r2a'))||30,r2b:N(d.get('r2b'))||33,diasAntes:N(d.get('diasAntes'))||10,jaulas:N(d.get('jaulas'))||8,jaulasG:N(d.get('jaulasG'))||30,corralesN:N(d.get('corralesN'))||4,cebaN:N(d.get('cebaN'))||2,granja:T(d,'granja'),diasGestacion:N(d.get('diasGestacion'))||114,diasDestete:N(d.get('diasDestete'))||21,sanidad:san,trabajadores:T(d,'trabajadores').split('\n').map(s=>s.trim()).filter(Boolean)};
+  const o={...S.cfg,machos:T(d,'machos').split('\n').map(x=>x.trim()).filter(Boolean),diasVentaPC:N(d.get('diasVentaPC'))||15,celoMin:N(d.get('celoMin'))||5,celoMax:N(d.get('celoMax'))||8,diasSemen:N(d.get('diasSemen'))||2,diasLact:N(d.get('diasLact'))||5,r1a:N(d.get('r1a'))||18,r1b:N(d.get('r1b'))||23,r2a:N(d.get('r2a'))||30,r2b:N(d.get('r2b'))||33,diasAntes:N(d.get('diasAntes'))||10,jaulas:N(d.get('jaulas'))||8,jaulasG:N(d.get('jaulasG'))||30,corralesN:N(d.get('corralesN'))||4,cebaN:N(d.get('cebaN'))||2,granja:T(d,'granja'),diasGestacion:N(d.get('diasGestacion'))||114,diasDestete:N(d.get('diasDestete'))||21,sanidad:san,trabajadores:T(d,'trabajadores').split('\n').map(s=>s.trim()).filter(Boolean)};
   return await guardar(()=>db.doc('config/general').set(o))&&atras()},
  async quien(d){const n=T(d,'otro')||d.get('nombre');if(!n)return'Escoja o escriba su nombre.';
   yo=n;try{localStorage.setItem('av_trab',n)}catch(e){}
