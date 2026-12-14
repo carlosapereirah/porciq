@@ -123,11 +123,10 @@ form:has([name=para][value=cerda]:checked) .if-cerda,form:has([name=para][value=
 <div id="login" hidden>
  <div class="box">
   <h1>Agrovictoria</h1>
-  <p id="ltit">Entre con su correo y su clave.</p>
+  <p id="ltit">Entre con su cédula y su clave.</p>
   <form id="lform" autocomplete="on">
-   <label for="lemail">Correo</label><input id="lemail" type="email" inputmode="email" autocomplete="username" required>
+   <label for="lemail">Cédula</label><input id="lemail" type="text" inputmode="numeric" autocomplete="username" required placeholder="Solo números">
    <label for="lpass" id="lpassl">Clave</label><input id="lpass" type="password" autocomplete="current-password" minlength="6">
-   <div id="lnomw" hidden><label for="lnom">Su nombre</label><input id="lnom" type="text" autocomplete="name"></div>
    <button class="btn p" type="submit" id="lbtn">Entrar</button>
   </form>
   <button class="link" type="button" id="lmodo">Es mi primera vez: crear mi clave</button><br>
@@ -141,21 +140,21 @@ form:has([name=para][value=cerda]:checked) .if-cerda,form:has([name=para][value=
 const SB_URL='https://kmkkgfovmvjapedqhgid.supabase.co',SB_KEY='sb_publishable_m5gfg0tzxuW400sTr9537w_ES-FcUor';
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 window.AV_SB=sb;
+window.AV_CED=v=>{v=String(v||'').trim().toLowerCase();return v.includes('@')?v:(v.replace(/\D/g,'')?v.replace(/\D/g,'')+'@cedula.porciq.com':'')};
 const $l=s=>document.getElementById(s),L=$l('login'),msg=(t,k='')=>{const m=$l('lmsg');m.textContent=t;m.className=k};
 let modo='entrar';
-const setModo=m=>{modo=m;$l('lnomw').hidden=m!=='crear';$l('lpass').hidden=m==='olvido';$l('lpassl').hidden=m==='olvido';
+const setModo=m=>{modo=m;$l('lpass').hidden=m==='olvido';$l('lpassl').hidden=m==='olvido';
  $l('lpass').autocomplete=m==='crear'?'new-password':'current-password';
- $l('lbtn').textContent=m==='crear'?'Crear mi clave':m==='olvido'?'Enviarme un correo':m==='nueva'?'Guardar mi nueva clave':'Entrar';
- $l('ltit').textContent=m==='crear'?'Use el correo que le dio el administrador y escoja una clave de mínimo 6 letras o números.':m==='olvido'?'Le enviamos un correo para cambiar la clave.':m==='nueva'?'Escriba su nueva clave.':'Entre con su correo y su clave.';
- $l('lmodo').textContent=m==='entrar'?'Es mi primera vez: crear mi clave':'Ya tengo clave: entrar';$l('lolvido').hidden=m!=='entrar';$l('lemail').hidden=m==='nueva';msg('')};
+ $l('lbtn').textContent=m==='crear'?'Crear mi clave':m==='nueva'?'Guardar mi nueva clave':'Entrar';$l('lbtn').hidden=m==='olvido';
+ $l('ltit').textContent=m==='crear'?'Escriba su cédula y escoja una clave de mínimo 6 letras o números. El administrador debe haberlo agregado antes.':m==='olvido'?'Pídale al administrador que le ponga una clave nueva. Después entre con su cédula y esa clave.':m==='nueva'?'Escriba su nueva clave.':'Entre con su cédula y su clave.';
+ $l('lmodo').textContent=m==='entrar'?'Es mi primera vez: crear mi clave':'Ya tengo clave: entrar';$l('lolvido').hidden=m!=='entrar';$l('lemail').hidden=m==='nueva'||m==='olvido';$l('lemail').previousElementSibling.hidden=m==='nueva'||m==='olvido';msg('')};
 $l('lmodo').onclick=()=>setModo(modo==='entrar'?'crear':'entrar');
 $l('lolvido').onclick=()=>setModo('olvido');
-const errTxt=e=>{const t=String(e?.message||e||'');if(/Invalid login/i.test(t))return'Correo o clave incorrectos.';if(/Email not confirmed/i.test(t))return'Falta confirmar su correo. Busque en su correo (también en correo no deseado) el mensaje de Supabase y toque el enlace. Después entre aquí.';if(/no tiene acceso|Database error saving new user/i.test(t))return'Ese correo no tiene acceso. Pídale al administrador que lo agregue.';if(/already registered/i.test(t))return'Ese correo ya tiene clave. Toque "Ya tengo clave: entrar".';if(/Password should be/i.test(t))return'La clave debe tener mínimo 6 letras o números.';if(/rate limit/i.test(t))return'Demasiados intentos. Espere unos minutos.';return'No se pudo. Revise la señal e intente otra vez.'};
-$l('lform').onsubmit=async e=>{e.preventDefault();const email=$l('lemail').value.trim().toLowerCase(),pass=$l('lpass').value;const b=$l('lbtn');b.disabled=true;msg('Un momento…');
+const errTxt=e=>{const t=String(e?.message||e||'');if(/Invalid login/i.test(t))return'Cédula o clave incorrectas.';if(/Email not confirmed/i.test(t))return'El sistema todavía pide confirmar correo. El administrador debe apagar "Confirm email" en Supabase.';if(/no tiene acceso|Database error saving new user/i.test(t))return'Esa cédula no tiene acceso. Pídale al administrador que lo agregue.';if(/already registered/i.test(t))return'Esa cédula ya tiene clave. Toque "Ya tengo clave: entrar".';if(/Password should be/i.test(t))return'La clave debe tener mínimo 6 letras o números.';if(/rate limit/i.test(t))return'Demasiados intentos. Espere unos minutos.';return'No se pudo. Revise la señal e intente otra vez.'};
+$l('lform').onsubmit=async e=>{e.preventDefault();const raw=$l('lemail').value.trim(),email=window.AV_CED(raw),pass=$l('lpass').value;if(modo!=='nueva'&&!/^[^@\s]+@[^@\s]+$/.test(email)){msg('Escriba su cédula.','bad');return}const b=$l('lbtn');b.disabled=true;msg('Un momento…');
  try{
   if(modo==='entrar'){const {error}=await sb.auth.signInWithPassword({email,password:pass});if(error)throw error}
-  else if(modo==='crear'){const {data,error}=await sb.auth.signUp({email,password:pass,options:{data:{nombre:$l('lnom').value.trim()}}});if(error)throw error;if(!data.session){msg('Listo. Revise su correo para confirmar y después entre.','ok');setModo('entrar');return}}
-  else if(modo==='olvido'){const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin});if(error)throw error;msg('Le enviamos un correo. Ábralo desde este celular.','ok');return}
+  else if(modo==='crear'){const {data,error}=await sb.auth.signUp({email,password:pass});if(error)throw error;if(!data.session){msg('Su clave quedó creada, pero el sistema pide confirmar correo. Avísele al administrador.','bad');setModo('entrar');return}}
   else if(modo==='nueva'){const {error}=await sb.auth.updateUser({password:pass});if(error)throw error;msg('Clave cambiada.','ok');setModo('entrar')}
  }catch(err){msg(errTxt(err),'bad')}finally{b.disabled=false}};
 
@@ -200,8 +199,8 @@ new MutationObserver(()=>{if(document.querySelector('[data-foto]'))window.AV_FOT
 let iniciado=false;
 async function arrancar(session){
  const email=session.user.email.toLowerCase();
- const {data:me,error}=await sb.from('miembros').select('email,nombre,rol').eq('email',email).maybeSingle();
- if(error||!me){L.hidden=false;msg('Este correo no tiene acceso. Pídale al administrador que lo agregue.','bad');await sb.auth.signOut();return}
+ const {data:me,error}=await sb.from('miembros').select('email,nombre,rol,cedula').eq('email',email).maybeSingle();
+ if(error||!me){L.hidden=false;msg('Esta cédula no tiene acceso. Pídale al administrador que lo agregue.','bad');await sb.auth.signOut();return}
  window.AV_ME=me;try{if(me.nombre)localStorage.setItem('av_trab',me.nombre)}catch(e){}
  L.hidden=true;if(iniciado)return;iniciado=true;
  sb.channel('docs-cambios').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{const r=p.new&&p.new.col?p.new:p.old;if(!r||!r.col)return;
@@ -454,7 +453,7 @@ const img=(id,cls='thumb')=>id?`<a data-foto="${esc(id)}" target="_blank" rel="n
 const txt=(name,lab,val='',ph='')=>`<label class="f">${lab}</label><input type="text" name="${name}" value="${esc(val)}" placeholder="${esc(ph)}" autocomplete="off">`;
 const opts=(name,list,sel)=>`<div class="opts">${list.map(([v,t])=>`<label class="opt"><input type="radio" name="${name}" value="${esc(v)}" ${v===sel?'checked':''}><span>${t}</span></label>`).join('')}</div>`;
 const selCerda=(name='cerdaId',sel='',vacio='— Escoge la cerda —',filtro=()=>true)=>`<select name="${name}"><option value="">${vacio}</option>${activas().filter(filtro).map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>Cerda #${esc(c.numero)}${c.nombre?' · '+esc(c.nombre):''}</option>`).join('')}</select>`;
-const SOLO_ADMIN=['bodegaMenu','bodega','aliBodega','comprar','aliCompra','aliConsumo','med','acceso'],SOLO_ADMIN_F=['medEditar','aliEditar','ajustes'];
+const SOLO_ADMIN=['bodegaMenu','bodega','aliBodega','comprar','aliCompra','aliConsumo','med','acceso'],SOLO_ADMIN_F=['medEditar','aliEditar','ajustes','claveNueva'];
 const fin=(t='Guardar')=>`<p class="err" id="err"></p><button class="btn p" type="submit">${t}</button>`;
 const kv=L=>`<div class="kv">${L.map(([a,b])=>`<div><span>${a}</span><b>${esc(b??'—')}</b></div>`).join('')}</div>`;
 const B=(k,t,x='',cls='mini',extra='')=>`<button class="${cls}" type="button" data-go="f" data-k="${k}" data-x="${esc(x)}" ${extra}>${t}</button>`;
@@ -555,16 +554,16 @@ VIEWS.medArea=()=>{const a=AV();return `${back}<h2 class="ttl">Medicamento · ${
 VIEWS.semen=()=>{const a=+S.cfg.celoMin||5,b=+S.cfg.celoMax||8,L=activas().filter(c=>postDestete(c)).sort((x,y)=>String(postDestete(x)).localeCompare(postDestete(y)));
  return `${back}<h2 class="ttl">Semen para las destetadas</h2><p style="font-weight:700">Después del destete muestran celo entre el día ${a} y el ${b}. El semen debe pedirse ${+S.cfg.diasSemen||2} días antes del día ${a}.</p>
  ${L.length?L.map(c=>{const fd=postDestete(c),pd=addD(fd,a-(+S.cfg.diasSemen||2)),ya=c.semen===fd;return `<div class="chk ${ya?'ok':dif(hoy(),pd)<=0?'due':''}"><span>Cerda #${esc(c.numero)}<small>Destetada ${esc(fcor(fd))} · pedir semen el ${esc(fcor(pd))} · celo ${esc(fcor(addD(fd,a)))} al ${esc(fcor(addD(fd,b)))}</small></span>${ya?'<span>Pedido ✓</span>':esAdmin()?`<button class="del" type="button" data-semen="${esc(c.id)}">Ya lo pedí</button>`:'<span>Pendiente</span>'}</div>`}).join(''):'<div class="empty">No hay cerdas destetadas esperando celo.</div>'}`};
-VIEWS.cuenta=()=>{const me=window.AV_ME||{};return `${back}<h2 class="ttl">Mi cuenta</h2>${kv([['Nombre',me.nombre||'—'],['Correo',me.email||'—'],['Permiso',me.rol==='admin'?'Administrador':'Encargado']])}
+VIEWS.cuenta=()=>{const me=window.AV_ME||{};return `${back}<h2 class="ttl">Mi cuenta</h2>${kv([['Nombre',me.nombre||'—'],['Cédula',me.cedula||'—'],['Permiso',me.rol==='admin'?'Administrador':'Encargado']])}
  ${me.rol==='admin'?`<button class="btn p" type="button" data-go="acceso">Personas con acceso</button>`:''}
  <button class="btn warn" type="button" data-salir>Salir de esta cuenta</button>`};
-VIEWS.acceso={form:1,h:()=>`${back}<h2 class="ttl">Personas con acceso</h2><p style="font-weight:700">Solo estos correos pueden entrar a la app. Para que alguien entre: agregue su correo aquí y dígale que entre a la página y toque “Es mi primera vez: crear mi clave”.</p>
- <form data-f="miembro" class="sec"><h3>Agregar persona</h3>${txt('nombre','Nombre')}<label class="f">Correo</label><input type="email" name="email" inputmode="email" autocomplete="off">
+VIEWS.acceso={form:1,h:()=>`${back}<h2 class="ttl">Personas con acceso</h2><p style="font-weight:700">Solo estas personas pueden entrar. Para que alguien entre: agréguelo aquí con su cédula y dígale que entre a la página y toque “Es mi primera vez: crear mi clave”.</p>
+ <form data-f="miembro" class="sec"><h3>Agregar persona</h3>${txt('nombre','Nombre')}<label class="f">Cédula</label><input type="text" name="cedula" inputmode="numeric" autocomplete="off" placeholder="Solo números">
  <label class="f">Permiso</label>${opts('rol',[['encargado','Encargado'],['admin','Administrador']],'encargado')}<p class="hint" style="margin-top:8px">El encargado hace todo lo de la granja pero no entra a bodega ni a ajustes; puede hacer pedidos.</p>${fin('Dar acceso')}</form>
  <div id="mlist" class="sec"><h3>Con acceso</h3><p class="muted" style="font-weight:700">Cargando…</p></div>`};
-async function cargarMiembros(){const el=document.getElementById('mlist');if(!el)return;const {data,error}=await window.AV_SB.from('miembros').select('email,nombre,rol').order('nombre');
+async function cargarMiembros(){const el=document.getElementById('mlist');if(!el)return;const {data,error}=await window.AV_SB.from('miembros').select('email,nombre,rol,cedula').order('nombre');
  if(error){el.innerHTML='<h3>Con acceso</h3><p class="err">No se pudo cargar.</p>';return}
- el.innerHTML='<h3>Con acceso ('+data.length+')</h3><ul class="hist">'+data.map(m=>`<li><div class="row"><div style="flex:1"><b>${esc(m.nombre||'—')}</b> ${m.rol==='admin'?'<span class="chip e-prenada">Administrador</span>':'<span class="chip e-vacia">Encargado</span>'}<br><small>${esc(m.email)}</small></div>${m.email===window.AV_ME?.email?'':`<button class="del" type="button" data-quitar="${esc(m.email)}">Quitar</button>`}</div></li>`).join('')+'</ul>'}
+ el.innerHTML='<h3>Con acceso ('+data.length+')</h3><ul class="hist">'+data.map(m=>`<li><div class="row"><div style="flex:1"><b>${esc(m.nombre||'—')}</b> ${m.rol==='admin'?'<span class="chip e-prenada">Administrador</span>':'<span class="chip e-vacia">Encargado</span>'}<br><small>${m.cedula?'Cédula '+esc(m.cedula):esc(m.email)}</small></div><div style="display:flex;flex-direction:column;gap:6px"><button class="del" type="button" data-go="f" data-k="claveNueva" data-x="${esc(m.email)}">Nueva clave</button>${m.email===window.AV_ME?.email?'':`<button class="del" type="button" data-quitar="${esc(m.email)}">Quitar</button>`}</div></div></li>`).join('')+'</ul>'}
 VIEWS.pedidos=()=>{const P=[...S.pedidos].sort((a,b)=>(b.ts||0)-(a.ts||0)),pend=P.filter(p=>p.estado!=='atendido'),hech=P.filter(p=>p.estado==='atendido').slice(0,15);
  const li=p=>`<li><div class="row"><div style="flex:1"><b>${p.tipo==='alimento'?'Alimento':'Medicina'}</b> · ${esc(fhora(p.ts))}${p.por?' · '+esc(p.por):''}<br>${(p.items||[]).map(i=>esc((i.cantidad?i.cantidad+' '+i.unidad+' de ':'')+i.nombre)).join('<br>')}${p.nota?'<br><small>'+esc(p.nota)+'</small>':''}${p.estado==='atendido'?'<br><small>Atendido '+esc(fhora(p.atendido))+'</small>':''}</div>${esAdmin()&&p.estado!=='atendido'?`<button class="del" type="button" data-atender="${esc(p.id)}">Ya se pidió</button>`:''}</div></li>`;
  return `${back}<h2 class="ttl">Pedidos</h2>${esAdmin()?'':'<p style="font-weight:700">Avísele al administrador qué hace falta comprar.</p>'}
@@ -838,6 +837,7 @@ F.pcMuerte=()=>`<h2 class="ttl">Murió un animal · ${AR[AV()].nom} corral ${esc
 F.venta=()=>{const n=+corral(V.corral,'cb').n||0;return `<h2 class="ttl">Venta · Ceba corral ${esc(V.corral)}</h2><form data-f="venta"><label class="f">¿Cuántos animales se vendieron?</label><p class="hint">En el corral hay ${n}</p>${stepper('n','',1)}
  <label class="f">Peso total en pie (kg)</label>${stepper('peso','',5)}<label class="f">Precio por kilo</label><input type="number" inputmode="numeric" name="precio" placeholder="$">
  <div class="calc" id="venta"></div>${txt('comprador','Comprador (opcional)')}<p class="auto">La fecha y la hora se guardan solas.</p>${fin()}</form>`};
+F.claveNueva=()=>`<h2 class="ttl">Poner clave nueva</h2><p style="font-weight:700">Escriba la clave nueva y dígasela a la persona. Después ella entra con su cédula y esa clave.</p><form data-f="claveNueva"><label class="f">Clave nueva (mínimo 6)</label><input type="text" name="clave" autocomplete="off" minlength="6">${fin('Guardar clave nueva')}</form>`;
 F.pedido=()=>{const al=V.x==='alimento',L=al?S.alis:S.meds;return `<h2 class="ttl">Pedir ${al?'alimento':'medicina'}</h2><form data-f="pedido">
  ${L.length?`<p class="hint">Ponga la cantidad solo en lo que haga falta.</p>`+L.map(x=>`<label class="f">${esc(x.nombre)}<small class="muted" style="display:block;font-size:15px">Quedan ${esc(al?fKg(stockAli(x.id),x):fMed(x,stockMed(x.id)))}</small></label>${stepper('q_'+x.id,'',1)}<p class="hint">${al?'bultos':'frascos'}</p>`).join(''):''}
  ${txt('otro','¿Otra cosa? (opcional)','','Ej: jeringas, otro alimento')}<label class="f">Nota (opcional)</label><textarea name="nota"></textarea>
@@ -1097,8 +1097,8 @@ const H={
   const h=[...(c.hist||[]).filter(x=>+x.p!==p),{p,R:N(d.get('R')),NV:N(d.get('NV')),NM:N(d.get('NM')),Mo:N(d.get('Mo')),DTO:N(d.get('DTO'))}].map(x=>({...x,NT:(+x.NV||0)+(+x.NM||0)+(+x.Mo||0)}));
   return await guardar(()=>db.doc('cerdas/'+c.id).update({hist:h,partos:Math.max(+c.partos||0,p)}))&&atras()},
  async nota(d){const t=T(d,'texto');if(!t)return'Escriba la nota.';return await guardar(()=>db.collection('eventos').add({cerdaId:V.id,tipo:'nota',texto:t,fecha:d.get('fecha')||hoy(),...marca()}))&&atras()},
- async miembro(d,f){const email=T(d,'email').toLowerCase(),nombre=T(d,'nombre');if(!nombre)return'Escriba el nombre.';if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return'Escriba un correo válido.';
-  const {error}=await window.AV_SB.from('miembros').upsert({email,nombre,rol:d.get('rol')||'encargado'});if(error)return'No se pudo guardar.';toast(nombre+' ya tiene acceso ✓');document.querySelector('form[data-f=miembro]').reset();cargarMiembros();return true},
+ async miembro(d,f){const ced=T(d,'cedula').replace(/\D/g,''),nombre=T(d,'nombre');if(!nombre)return'Escriba el nombre.';if(ced.length<5)return'Escriba la cédula (solo números).';const email=window.AV_CED(ced);
+  const {error}=await window.AV_SB.from('miembros').upsert({email,cedula:ced,nombre,rol:d.get('rol')||'encargado'});if(error)return'No se pudo guardar.';toast(nombre+' ya tiene acceso ✓');document.querySelector('form[data-f=miembro]').reset();cargarMiembros();return true},
  async jaulaG(d){const j=d.get('j');if(!j)return'Escoja la jaula.';const c=C0(),de=String(c.jaulaG||''),o=enJaulaG(j);if(o&&o.id===c.id)return atras();
   return await guardar(async()=>{await db.doc('cerdas/'+c.id).update({jaulaG:String(j)});if(o&&de)await db.doc('cerdas/'+o.id).update({jaulaG:de});else if(o)await db.doc('cerdas/'+o.id).update({jaulaG:''});await db.collection('eventos').add({tipo:'traslado',cerdaId:c.id,de,a:String(j),cambio:o?o.id:'',fecha:hoy(),...marca()})},o?'Cambiaron de jaula':'Cerda en la jaula '+j)&&atras()},
  async pcEntra(d){const a=AV(),k=V.corral,n=N(d.get('n'));if(!(n>0))return'Escriba cuántos entraron.';const c=corral(k,a);
@@ -1111,6 +1111,8 @@ const H={
   return await guardar(async()=>{await setCorral(a,k,{n:(+c.n||0)-1});await db.collection('eventos').add({tipo:'muertePC',area:a,corral:k,n:1,causa:ca,foto,fecha:hoy(),...marca()})},'Muerte guardada')&&atras()},
  async venta(d){const k=V.corral,c=corral(k,'cb'),n=N(d.get('n')),p=N(d.get('peso')),pr=N(d.get('precio'));if(!(n>0))return'Escriba cuántos se vendieron.';if(n>(+c.n||0))return'En el corral solo hay '+(+c.n||0)+'.';if(!(p>0))return'Escriba el peso total.';
   return await guardar(async()=>{await setCorral('cb',k,{n:(+c.n||0)-n,...((+c.n||0)-n?{}:{desde:''})});await db.collection('eventos').add({tipo:'ventaCB',area:'cb',corral:k,n,peso:p,precioKg:pr,total:Math.round(p*pr),comprador:T(d,'comprador'),fecha:hoy(),...marca()})},'Venta guardada')&&atras()},
+ async claveNueva(d){const c=String(d.get('clave')||'');if(c.length<6)return'La clave debe tener mínimo 6 letras o números.';const {error}=await window.AV_SB.rpc('admin_cambiar_clave',{p_email:V.x,p_clave:c});
+  if(error)return/todav/i.test(error.message)?'Esa persona todavía no ha creado su clave. Dígale que toque “Es mi primera vez”.':'No se pudo cambiar la clave.';toast('Clave cambiada ✓');return atras()},
  async pedido(d){const al=V.x==='alimento',L=al?S.alis:S.meds,items=L.filter(x=>N(d.get('q_'+x.id))>0).map(x=>({nombre:x.nombre,cantidad:N(d.get('q_'+x.id)),unidad:al?'bultos':'frascos'}));
   if(T(d,'otro'))items.push({nombre:T(d,'otro'),cantidad:'',unidad:''});if(!items.length&&!T(d,'nota'))return'Escriba qué hace falta.';
   return await guardar(()=>db.collection('pedidos').add({tipo:al?'alimento':'medicina',items,nota:T(d,'nota'),estado:'pendiente',fecha:hoy(),...marca()}),'Pedido enviado')&&atras()},

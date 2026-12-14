@@ -112,5 +112,24 @@ revoke all on public.docs from anon;
 revoke all on public.miembros from anon;
 
 -- Administrador inicial
-insert into public.miembros(email,nombre,rol) values ('carlosapereirah@hotmail.com','Carlos','admin')
+insert into public.miembros(email,nombre,rol) values ('correo-del-administrador@ejemplo.com','Administrador','admin')
   on conflict (email) do update set rol = 'admin';
+-- Entrada con cédula
+alter table public.miembros add column if not exists cedula text unique;
+insert into public.miembros(email,nombre,rol,cedula) values ('CEDULA@cedula.porciq.com','Administrador','admin','CEDULA')
+  on conflict (email) do update set rol='admin', cedula=excluded.cedula;
+
+-- El administrador puede poner una clave nueva a una persona (no hay correo para recuperarla)
+create extension if not exists pgcrypto with schema extensions;
+create or replace function public.admin_cambiar_clave(p_email text, p_clave text) returns void
+language plpgsql security definer set search_path = public, extensions, auth as $$
+begin
+  if not public.es_admin() then raise exception 'Solo el administrador'; end if;
+  if not exists(select 1 from public.miembros where email = lower(p_email)) then raise exception 'Esa persona no tiene acceso'; end if;
+  if length(coalesce(p_clave,'')) < 6 then raise exception 'La clave debe tener minimo 6'; end if;
+  update auth.users set encrypted_password = extensions.crypt(p_clave, extensions.gen_salt('bf')), updated_at = now()
+   where email = lower(p_email);
+  if not found then raise exception 'Esa persona todavia no ha creado su clave'; end if;
+end $$;
+revoke all on function public.admin_cambiar_clave(text,text) from public, anon;
+grant execute on function public.admin_cambiar_clave(text,text) to authenticated;
