@@ -335,7 +335,8 @@ const semana=f=>{if(!f)return'—';const d=parse(f);d.setDate(d.getDate()+3-((d.
 const ESTADOS={vacia:'Vacía',inseminada:'Inseminada',prenada:'Preñada',lactando:'Con lechones'};
 const CHK0=()=>{const g=S.cfg,a1=+g.r1a||18,b1=Math.max(a1,+g.r1b||23),a2=+g.r2a||30,b2=Math.max(a2,+g.r2b||33);return[['r1','Primer recelo',a1,b1],['r2','Segundo recelo',a2,b2]]};
 const esAdmin=()=>!window.AV_ME||window.AV_ME.rol==='admin';
-function chkHab(ci,k){const fm=fMonta(ci);if(!fm)return'Primero registre la inseminación';if(ci.vacia)return'Primero insemínela de nuevo';if(ci.parto?.fecha)return'Ya parió';const c=CHK0().find(x=>x[0]===k),d=dif(fm,hoy());if(k==='r2'&&ci.checks?.r1?.r!=='ok')return'Primero haga el primer recelo';if(d<c[2])return'Se habilita el '+fdia(addD(fm,c[2]));return''}
+function chkHab(ci,k){const fm=fMonta(ci);if(!fm)return'Primero registre la inseminación';if(ci.vacia)return'Primero insemínela de nuevo';if(ci.parto?.fecha)return'Ya parió';const c=CHK0().find(x=>x[0]===k),d=dif(fm,hoy());if(k==='r2'&&!ci.checks?.r1)return'Primero haga el primer recelo';if(d<c[2])return'Se habilita el '+fdia(addD(fm,c[2]));return''}
+const fallidos=(cid,np)=>S.ciclos.filter(x=>x.cerdaId===cid&&!x.abierto&&x.fallido&&+x.numParto===+np);
 const confirmada=ci=>ci?.checks?.r2?.r==='ok';
 const CC=[['S','Servicio',0],['d30','30 días',30],['d60','60 días',60],['d90','90 días',90],['P','Parto',null],['D','Destete',null]];
 const DEF={diasVentaPC:15,celoMin:5,celoMax:8,diasSemen:2,corralesN:4,cebaN:2,jaulas:8,jaulasG:30,r1a:18,r1b:23,r2a:30,r2b:33,diasAntes:10,diasGestacion:114,diasDestete:21,trabajadores:[],granja:'Agrovictoria',sanidad:[]};
@@ -428,7 +429,7 @@ function pendientes(c){const ci=cicloAb(c.id),est=estadoDe(c),h=hoy(),L=[],g=S.c
  if(ci?.parto?.enCurso)L.push({t:'Parto en curso',s:'Siga registrando cada lechón',k:'partoVivo',o:'0',r:true});
  if(ci&&fm&&!ci.parto){const d=dif(fm,h);
   for(const [k,n,a,b] of CHK0()){if(ci.checks?.[k])continue;const ini=addD(fm,a),fin=addD(fm,b);
-   if(d>=a&&(k==='r1'||ci.checks?.r1?.r==='ok')){L.push({t:n,s:d>b?'Atrasado '+(d-b)+' días':(a===b?'Toca '+cuando(ini):'Entre '+fcor(ini)+' y '+fcor(fin)),k:'check',x:k,o:ini,r:d>b+2})}break}
+   if(d>=a&&(k==='r1'||ci.checks?.r1)){L.push({t:n,s:d>b?'Atrasado '+(d-b)+' días':(a===b?'Toca '+cuando(ini):'Entre '+fcor(ini)+' y '+fcor(fin)),k:'check',x:k,o:ini,r:d>b+2})}break}
   for(const p of plan()){if(p.dia==null||ci.sanidad?.[sanKey(p.nombre)])continue;const f=addD(fm,p.dia);if(dif(h,f)<=3)L.push({t:p.nombre,s:'Plan sanitario: '+cuando(f),k:'sanidad',x:p.nombre,o:f,r:dif(h,f)<-3})}
   const pp=addD(fm,g.diasGestacion);
   const cf=confirmada(ci);
@@ -641,20 +642,20 @@ VIEWS.hoja=()=>{const c=cerda(V.id);if(!c)return back+'<div class="empty">No se 
  <p class="muted" style="font-weight:800;margin:6px 0 0">${mat&&!viejo?'Maternidad · Jaula '+esc(ci.ingreso?.n||'—'):'Gestación'+(c.jaulaG?' · Jaula '+esc(c.jaulaG):' · sin jaula')}${c.linea?' · Línea '+esc(c.linea):''}${ci?' · Parto N° '+esc(ci.numParto):''}</p>`;
  if(!viejo)h+=`<div class="toca"><h3>Lo que toca ahora</h3>${P.length?P.map(p=>`<button class="btn ${p.r?'warn':'p'}" type="button" data-go="f" data-k="${p.k}" data-x="${esc(p.x||'')}"><span>${esc(p.t)}<br><small style="font-weight:700">${esc(p.s)}</small></span></button>`).join(''):`<p style="font-weight:800;margin:6px 0 0">Nada pendiente hoy.${fm&&!ci?.parto?` Va en el día ${dg} de gestación.`:''}</p>`}</div>`;
  if(!ci){h+=c.estado&&c.estado!=='vacia'&&(c.fInsem||c.fParto)?`<div class="sec"><h3>Pasar a la hoja nueva</h3><p style="font-weight:700">Esta cerda tiene datos de antes. Toque para crear su hoja.</p><button class="btn p" type="button" data-migrar="${esc(c.id)}">Crear hoja con esos datos</button></div>`:'';
-  const np=(+c.partos||0)+1,ud=lastDestete(c.id);
-  const fdp=postDestete(c),ca=+S.cfg.celoMin||5,cb=+S.cfg.celoMax||8;h+=`<div class="sec"><h3>Tarjeta nueva <small>Parto N° ${np}</small></h3>${kv([['Cerda','#'+c.numero],['Partos que ya tiene',+c.partos||0],['Último destete',ud?fdia(ud):'—'],...(fdp?[['Celo esperado',fcor(addD(fdp,ca))+' al '+fcor(addD(fdp,cb))],['Semen',c.semen===fdp?'Ya se pidió':'Pedir el '+fcor(addD(fdp,ca-(+S.cfg.diasSemen||2)))]]:[])])}${esAdmin()?'':'<p class="hint" style="margin-top:8px">El número y los partos no se cambian.</p>'}</div>
+  const np=(+c.partos||0)+1,ud=lastDestete(c.id),fl=fallidos(c.id,np);
+  const fdp=postDestete(c),ca=+S.cfg.celoMin||5,cb=+S.cfg.celoMax||8;h+=`<div class="sec"><h3>Tarjeta nueva <small>Parto N° ${np}${fl.length?' · intento '+(fl.length+1):''}</small></h3>${fl.length?`<p style="font-weight:800;color:var(--red);margin:8px 0 0">La tarjeta anterior no quedó preñada (${esc(fl[fl.length-1].fallido.motivo)}). Está en Tarjetas anteriores.</p>`:''}${kv([['Cerda','#'+c.numero],['Partos que ya tiene',+c.partos||0],['Último destete',ud?fdia(ud):'—'],...(fdp?[['Celo esperado',fcor(addD(fdp,ca))+' al '+fcor(addD(fdp,cb))],['Semen',c.semen===fdp?'Ya se pidió':'Pedir el '+fcor(addD(fdp,ca-(+S.cfg.diasSemen||2)))]]:[])])}${esAdmin()?'':'<p class="hint" style="margin-top:8px">El número y los partos no se cambian.</p>'}</div>
   <div class="sec"><h3>Inseminación</h3>${kv([['Fecha','—'],['Macho o pajilla','—']])}</div>
   <div class="sec"><h3>Recelos</h3>${CHK0().map(([k,n])=>`<div class="chk"><span>${n}<small>Se calcula al inseminar</small></span><span>Pendiente</span></div>`).join('')}</div>
   <div class="sec"><h3>Fecha probable de parto</h3><p style="font-weight:700;margin:8px 0 0">Se calcula sola cuando la cerda pase los dos recelos.</p></div>`;
   h+=B('jaulaG',c.jaulaG?'Cambiar de jaula (está en la J'+esc(c.jaulaG)+')':'Ponerla en una jaula','','btn');
   return h+anteriores(c)+mas(c,null)}
- if(viejo)h+=`<div class="toca"><h3>Tarjeta del parto N° ${esc(ci.numParto)} (ya cerrada)</h3><p style="font-weight:700;margin:6px 0 0">Es del historial. No se puede cambiar.</p><button class="btn" type="button" data-go="hoja" data-id="${esc(c.id)}">Ver la tarjeta actual</button></div>`;
+ if(viejo)h+=`<div class="toca"><h3>Tarjeta del parto N° ${esc(ci.numParto)} (ya cerrada)</h3>${ci.fallido?`<p style="font-weight:800;color:var(--red);margin:6px 0 0">No quedó preñada: ${esc(ci.fallido.motivo)} · ${esc(fdia(ci.fallido.fecha))}</p>`:''}<p style="font-weight:700;margin:6px 0 0">Es del historial. No se puede cambiar.</p><button class="btn" type="button" data-go="hoja" data-id="${esc(c.id)}">Ver la tarjeta actual</button></div>`;
  h+=viejo?'<div class="ro">':'<div>';
  const ini=ci.servicios?.[0]?.fecha||'0000',end=ci.destete?.fecha||'9999';
  const T=S.movMed.filter(m=>m.tipo==='aplicacion'&&m.cerdaId===c.id&&m.fecha>=ini&&m.fecha<=end).sort((a,b)=>(a.ts||0)-(b.ts||0));
  const tl=(L)=>L.length?`<ul class="hist">${L.map(m=>`<li>${esc(m.ts?fhora(m.ts):fcor(m.fecha))} — <b>${esc(med(m.medId)?.nombre||'?')}</b> ${fN(m.cantidad)} ${esc(med(m.medId)?.unidad||'')}${m.para!=='cerda'?' · '+esc(m.para==='lechon'?'1 lechón':(m.animales||'')+' lechones'):''}${m.nota?' · '+esc(m.nota):''}<br><small>${m.por?'Por '+esc(m.por):''}</small></li>`).join('')}</ul>`:'<p class="muted" style="margin:0;font-weight:700">Ninguno</p>';
  const pa=ci.parto||{};
- if(!mat||viejo){const R=(ci.servicios?.length||1)-1,serv=ci.servicios?.[ci.servicios.length-1];
+ if(!mat||viejo){const R=fallidos(c.id,ci.numParto).filter(x=>x.id!==ci.id&&(x.ts||0)<(ci.ts||Infinity)).length+(ci.servicios?.length||1)-1,serv=ci.servicios?.[ci.servicios.length-1];
   h+=`<div class="sec"><h3>Inseminación</h3>${kv([['Fecha',fdia(fm)],['Día de gestación',fm&&!pa.fecha&&!ci.vacia?dg:'—'],['Macho o pajilla',(serv?.machos||[]).join(', ')||'—'],['Veces que repitió',R]])}${S.eventos.filter(x=>x.tipo==='vacia'&&x.cicloId===ci.id).map(x=>`<p style="font-weight:800;color:var(--red);margin:10px 0 0">${esc(fhora(x.ts))}: ${esc(x.motivo)}${x.nota?' · '+esc(x.nota):''}</p>`).join('')}${fm&&esAdmin()?B('monta','Corregir inseminación','editar'):''}</div>`;
   h+=`<div class="sec"><h3>Recelos</h3>${CHK0().map(([k,n,a,b])=>{const r=ci.checks?.[k],bl=r?'':chkHab(ci,k),due=!r&&!bl;
    if(bl)return `<div class="chk" style="opacity:.7" aria-disabled="true"><span>${n}<small>${fm?fcor(addD(fm,a))+' al '+fcor(addD(fm,b)):''}</small></span><span style="text-align:right">Bloqueado<small>${esc(bl)}</small></span></div>`;
@@ -680,7 +681,7 @@ VIEWS.hoja=()=>{const c=cerda(V.id);if(!c)return back+'<div class="empty">No se 
   if(hay&&!pa.enCurso)h+=`<div class="sec"><h3>Destete</h3><div class="cells">${[['Fecha destete',fcor(ci.destete?.fecha)],['Destetados',ci.destete?.n??'—'],['Peso camada destete',ci.destete?.peso?ci.destete.peso+' kg':'—']].map(([a,b])=>`<div class="cell"><span>${a}</span>${esc(b)}</div>`).join('')}</div>${(ci.destete?B('destete','Corregir destete'):B('destete','Destetar hoy','','btn p'))}</div>`}
  return h+'</div>'+(viejo?'':anteriores(c))+mas(c,viejo?null:ci)};
 function anteriores(c){const L=ciclosDe(c.id).filter(x=>!x.abierto).reverse();if(!L.length)return'';
- return `<div class="sec"><h3>Tarjetas anteriores <small>${L.length}</small></h3>${L.map(x=>{const q=PN(x),fm=x.servicios?.[0]?.fecha;return `<button class="chk" type="button" data-go="hoja" data-id="${esc(c.id)}" data-ciclo="${esc(x.id)}"><span>Parto N° ${esc(x.numParto)}<small>${fm?'Inseminada '+esc(fcor(fm))+' · ':''}${x.parto?.fecha?'parió '+esc(fcor(x.parto.fecha))+' · '+q.NV+' vivos':'sin parto'}${x.destete?.fecha?' · '+esc(x.destete.n??'')+' destetados':''}</small></span><span>Ver</span></button>`}).join('')}</div>`}
+ return `<div class="sec"><h3>Tarjetas anteriores <small>${L.length}</small></h3>${L.map(x=>{const q=PN(x),fm=x.servicios?.[0]?.fecha;return `<button class="chk" type="button" data-go="hoja" data-id="${esc(c.id)}" data-ciclo="${esc(x.id)}"><span>Parto N° ${esc(x.numParto)}<small>${fm?'Inseminada '+esc(fcor(fm))+' · ':''}${x.parto?.fecha?'parió '+esc(fcor(x.parto.fecha))+' · '+q.NV+' vivos':x.fallido?'<b style="color:var(--red)">No quedó preñada: '+esc(x.fallido.motivo)+'</b>':x.baja?'Dada de baja: '+esc(x.baja.motivo):'sin parto'}${x.destete?.fecha?' · '+esc(x.destete.n??'')+' destetados':''}</small></span><span>Ver</span></button>`}).join('')}</div>`}
 function mas(c,ci){return `<details class="sec mas"><summary>Más datos de la cerda</summary>
  ${ci?`<h4 style="margin:14px 0 4px">Condición corporal</h4><div class="cells">${CC.map(([k,n])=>{const v=ci.cc?.[k];return `<button class="cell ${v?'ok':''}" type="button" data-go="f" data-k="cc" data-x="${k}"><span>${n}</span>${v?esc(v.cc||'—')+(v.gd?'<br><small>'+esc(v.gd)+' mm</small>':''):'—'}</button>`}).join('')}</div>
  ${plan().length?`<h4 style="margin:14px 0 4px">Plan sanitario</h4><div class="cells">${plan().map(p=>{const f=ci.sanidad?.[sanKey(p.nombre)];return `<button class="cell ${f?'ok':''}" type="button" data-go="f" data-k="sanidad" data-x="${esc(p.nombre)}"><span>${esc(p.nombre)}</span>${f?'O.K. '+esc(fcor(f)):'—'}</button>`}).join('')}</div>`:''}
@@ -688,7 +689,7 @@ function mas(c,ci){return `<details class="sec mas"><summary>Más datos de la ce
  ${etapa(c)==='gestacion'?B('jaulaG',c.jaulaG?'Cambiar de jaula de gestación':'Ponerla en una jaula de gestación'):''}${hist(c)}${extras(c)}</details>`}
 function alimSec(c){const r=racionDe(c),a=ali(r.aliId);return `<div class="sec"><h3>Alimento <small>${ETAPAS[r.e]}</small></h3>${kv([['Ración diaria',r.kg?fN(r.kg)+' kg':'Sin configurar'],['Alimento',a?.nombre||'—'],['Ración',r.esp?'Especial':'Normal de la etapa']])}${B('racion','Cambiar ración de esta cerda')}</div>`}
 const tablaLech=(L,del)=>`<div class="scroll" style="margin-top:12px"><table class="ht"><tr><th>N°</th><th>Sexo</th><th>Peso</th><th>Hora</th><th>Estado</th>${del?'<th></th>':''}</tr>${L.map(l=>`<tr><td>${esc(l.n)}</td><td>${l.sexo==='M'?'Macho':l.sexo==='H'?'Hembra':'—'}</td><td>${l.peso?fN(l.peso)+' kg':'—'}</td><td>${esc(l.ts&&L[0]?.ts&&iso(new Date(l.ts))!==iso(new Date(L[0].ts))?fhora(l.ts):hhmm(l.ts))}</td><td>${l.estado==='vivo'?(l.murio?'Murió '+esc(fhora(l.murio.ts)):'Vivo'):l.estado==='muerto'?'Nació muerto':'Momia'}</td>${del?`<td><button class="del" type="button" data-del="lechones" data-id="${esc(l.id)}">Borrar</button></td>`:''}</tr>`).join('')}</table></div>`;
-function hist(c){const rows=[...(c.hist||[]).map(x=>({...x,prev:1})),...ciclosDe(c.id).filter(x=>x.parto?.fecha).map(x=>{const q=PN(x);return{p:x.numParto,R:(x.servicios?.length||1)-1,NT:q.NT,NV:q.NV,NM:q.NM,Mo:q.Mo,DTO:x.destete?.n,cid:x.id}})].sort((a,b)=>(+a.p||0)-(+b.p||0));
+function hist(c){const rows=[...(c.hist||[]).map(x=>({...x,prev:1})),...ciclosDe(c.id).filter(x=>x.parto?.fecha).map(x=>{const q=PN(x);return{p:x.numParto,R:(x.servicios?.length||1)-1+fallidos(c.id,x.numParto).length,NT:q.NT,NV:q.NV,NM:q.NM,Mo:q.Mo,DTO:x.destete?.n,cid:x.id}})].sort((a,b)=>(+a.p||0)-(+b.p||0));
  const n=Math.max(8,rows.length),col=i=>rows.find(r=>+r.p===i+1);
  return `<div class="sec"><h3>Historial de partos</h3><div class="scroll" style="margin-top:10px"><table class="ht"><tr><th>Parto</th>${Array.from({length:n},(_,i)=>`<th>${i+1}</th>`).join('')}</tr>
  ${[['R','Repeticiones'],['NT','Nac. totales'],['NV','Nac. vivos'],['NM','Nac. muertos'],['Mo','Momias'],['DTO','Destetados']].map(([k,t])=>`<tr><td>${k} <small class="muted">${t}</small></td>${Array.from({length:n},(_,i)=>`<td>${esc(col(i)?.[k]??'')}</td>`).join('')}</tr>`).join('')}</table></div>
@@ -712,7 +713,7 @@ F.ciclo=()=>{const ci=CI();return `<h2 class="ttl">Datos de la hoja · ${tit(C0(
  <label class="f">N° de parto</label>${stepper('numParto',ci?.numParto||1)}
  ${fecha('fDesteteAnt','Fecha del destete anterior',ci?.fDesteteAnt||'')}${fin()}
  <button class="btn warn" type="button" data-borrarciclo="${esc(ci?.id||'')}">Borrar esta hoja completa</button></form>`};
-F.vacia=()=>{const c=C0(),ci=CI();return `<h2 class="ttl">No quedó preñada · ${tit(c)}</h2><p style="font-weight:700">La cerda vuelve a estar vacía en gestación, lista para inseminar otra vez. Esta tarjeta sigue abierta y se cuenta como una repetición.</p><form data-f="vacia">
+F.vacia=()=>{const c=C0(),ci=CI();return `<h2 class="ttl">No quedó preñada · ${tit(c)}</h2><p style="font-weight:700">Esta tarjeta se cierra y queda en el historial de la cerda. La cerda vuelve a gestación vacía y con la próxima inseminación empieza una tarjeta nueva.</p><form data-f="vacia">
  <label class="f">¿Qué pasó?</label>${opts('motivo',[['Ecografía: está vacía','Ecografía: está vacía'],['Volvió a calentar después de los recelos','Volvió a calentar'],['No parió en la fecha','No parió en la fecha'],['Abortó','Abortó'],['Otro','Otro']],'')}
  <div class="if if-otromot">${txt('otro','¿Qué pasó?')}</div><label class="f">Nota (opcional)</label><textarea name="nota"></textarea>
  ${ci?.ingreso?.n&&!ci?.parto?'<p class="hint">La jaula '+esc(ci.ingreso.n)+' de maternidad queda libre.</p>':''}<p class="auto">La fecha y la hora se guardan solas.</p>${fin()}</form>`};
@@ -738,7 +739,7 @@ F.check=()=>{const k=CHK0().find(x=>x[0]===V.x),ci=CI(),r=ci?.checks?.[V.x],fm=f
  return `<h2 class="ttl">${k[1]} · ${tit(C0())}</h2><p style="font-weight:700">Inseminada el ${esc(fdia(fm))}. ¿Volvió a ponerse en calor?</p>
  <form data-f="check"><input type="hidden" name="r" value="">${fecha('fecha','Fecha de la revisión',r?.f)}<p class="err" id="err"></p>
  <button class="btn p" type="submit" data-v="ok" style="min-height:80px">NO se puso en calor<br>(pasó bien)</button>
- <button class="btn warn" type="submit" data-v="rep" style="min-height:80px">SÍ se puso en calor<br>(hay que inseminar de nuevo)</button>
+ <button class="btn warn" type="submit" data-v="rep" style="min-height:80px">SÍ se puso en calor<br>${V.x==='r2'?'(se cierra esta tarjeta y queda en el historial)':'(después se hace el segundo recelo)'}</button>
  ${r?'<button class="btn" type="submit" data-v="borrar">Quitar esta revisión</button>':''}</form>`};
 F.cc=()=>{const k=CC.find(x=>x[0]===V.x),v=CI()?.cc?.[V.x]||{};return `<h2 class="ttl">Condición corporal: ${k[1]} · ${tit(C0())}</h2><form data-f="cc">
  <label class="f">C.C. (de 1 a 5)</label><p class="hint">1 muy flaca · 3 ideal · 5 muy gorda</p>${opts('cc',['1','1.5','2','2.5','3','3.5','4','4.5','5'].map(x=>[x,x]),String(v.cc||''))}
@@ -1055,7 +1056,7 @@ const H={
    await db.doc('cerdas/'+c.id).update({estado:'inseminada',fInsem:f})})&&atras()},
  async ciclo(d){if(needCi())return needCi();return await guardar(()=>upCi({numParto:N(d.get('numParto'))||1,fDesteteAnt:d.get('fDesteteAnt')||''}))&&atras()},
  async vacia(d){const ci=CI();if(!ci)return'Esta cerda no tiene tarjeta abierta.';if(ci.parto?.fecha)return'Esta cerda ya parió.';const m=d.get('motivo')==='Otro'?T(d,'otro')||'Otro':d.get('motivo');if(!m)return'Escoja qué pasó.';
-  return await guardar(async()=>{await db.collection('eventos').add({tipo:'vacia',cerdaId:V.id,cicloId:ci.id,motivo:m,nota:T(d,'nota'),fecha:hoy(),...marca()});await upCi({vacia:true,checks:{r1:null,r2:null},ingreso:null});await db.doc('cerdas/'+V.id).update({estado:'vacia'})},'Guardado. Queda vacía para inseminar')&&atras()},
+  return await guardar(async()=>{await db.collection('eventos').add({tipo:'vacia',cerdaId:V.id,cicloId:ci.id,motivo:m,nota:T(d,'nota'),fecha:hoy(),...marca()});await upCi({abierto:false,ingreso:null,fallido:{motivo:m,fecha:hoy()}});await db.doc('cerdas/'+V.id).update({estado:'vacia',jaulaG:''})},'Guardado. La tarjeta quedó en el historial')&&atras()},
  async equilibrar(d){const de=d.get('de'),a=d.get('a'),n=N(d.get('n'));if(!de||!a)return'Escoja las dos cerdas.';if(de===a)return'Escoja dos cerdas distintas.';if(!(n>0))return'Escriba cuántos lechones.';
   const c1=cicloAb(de),c2=cicloAb(a);if(n>saldo(c1))return'La cerda #'+cerda(de).numero+' solo tiene '+saldo(c1)+' lechones.';
   return await guardar(()=>db.collection('eventos').add({tipo:'traspaso',de,deCiclo:c1.id,a,aCiclo:c2.id,n,tuvoDe:PN(c1).NV,tuvoA:PN(c2).NV,fecha:hoy(),...marca()}),n+' lechones de #'+cerda(de).numero+' a #'+cerda(a).numero)&&atras()},
@@ -1067,7 +1068,8 @@ const H={
   if(ok){pila.length=0;V={v:'inicio'};render()}return ok},
  async check(d){if(needCi())return needCi();if(!CI().checks?.[V.x]&&chkHab(CI(),V.x))return chkHab(CI(),V.x)+'.';const r=d.get('r'),f=d.get('fecha')||hoy();if(!r)return'Toque O.K. o Repitió.';
   if(r==='borrar')return await guardar(()=>upCi({checks:{[V.x]:null},vacia:false}))&&atras();
-  return await guardar(async()=>{await upCi({checks:{[V.x]:{r,f,por:yo}},vacia:r==='rep'});await db.doc('cerdas/'+V.id).update({estado:r==='rep'?'vacia':V.x==='r2'?'prenada':'inseminada'})},r==='rep'?'Guardado. Hay que inseminarla de nuevo':V.x==='r2'?'Pasó los dos recelos. Ya tiene fecha de parto':'Guardado. Pasó el primer recelo')&&atras()},
+  const cierra=r==='rep'&&V.x==='r2';
+  return await guardar(async()=>{await upCi({checks:{[V.x]:{r,f,por:yo}},...(cierra?{abierto:false,ingreso:null,fallido:{motivo:'Repitió celo en el segundo recelo',fecha:f}}:{})});await db.doc('cerdas/'+V.id).update({estado:cierra?'vacia':V.x==='r2'?'prenada':'inseminada'})},cierra?'Repitió en el segundo recelo. La tarjeta quedó en el historial':r==='rep'?'Guardado: repitió en el primer recelo. Falta el segundo':V.x==='r2'?'Pasó los dos recelos. Ya tiene fecha de parto':'Guardado. Pasó el primer recelo')&&atras()},
  async cc(d){if(needCi())return needCi();if(!d.get('cc')&&!N(d.get('gd')))return'Escoja la condición corporal.';
   return await guardar(()=>upCi({cc:{[V.x]:{cc:d.get('cc')||'',gd:N(d.get('gd'))||'',f:hoy()}}}))&&atras()},
  async sanidad(d){if(needCi())return needCi();const k=sanKey(V.x);
