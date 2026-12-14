@@ -461,7 +461,7 @@ const img=(id,cls='thumb')=>id?`<a data-foto="${esc(id)}" target="_blank" rel="n
 const txt=(name,lab,val='',ph='')=>`<label class="f">${lab}</label><input type="text" name="${name}" value="${esc(val)}" placeholder="${esc(ph)}" autocomplete="off">`;
 const opts=(name,list,sel)=>`<div class="opts">${list.map(([v,t])=>`<label class="opt"><input type="radio" name="${name}" value="${esc(v)}" ${v===sel?'checked':''}><span>${t}</span></label>`).join('')}</div>`;
 const selCerda=(name='cerdaId',sel='',vacio='— Escoge la cerda —',filtro=()=>true)=>`<select name="${name}"><option value="">${vacio}</option>${activas().filter(filtro).map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>Cerda #${esc(c.numero)}${c.nombre?' · '+esc(c.nombre):''}</option>`).join('')}</select>`;
-const SOLO_ADMIN=['bodegaMenu','bodega','aliBodega','comprar','aliCompra','aliConsumo','med','acceso'],SOLO_ADMIN_F=['medEditar','aliEditar','ajustes','claveNueva'];
+const SOLO_ADMIN=['bodegaMenu','bodega','aliBodega','comprar','aliCompra','aliConsumo','med','acceso'],SOLO_ADMIN_F=['medEditar','aliEditar','ajustes','partoCancel','claveNueva'];
 const fin=(t='Guardar')=>`<p class="err" id="err"></p><button class="btn p" type="submit">${t}</button>`;
 const kv=L=>`<div class="kv">${L.map(([a,b])=>`<div><span>${a}</span><b>${esc(b??'—')}</b></div>`).join('')}</div>`;
 const B=(k,t,x='',cls='mini',extra='')=>`<button class="${cls}" type="button" data-go="f" data-k="${k}" data-x="${esc(x)}" ${extra}>${t}</button>`;
@@ -665,11 +665,11 @@ VIEWS.hoja=()=>{const c=cerda(V.id);if(!c)return back+'<div class="empty">No se 
   if(!viejo&&fm&&!pa.fecha&&!ci.vacia)h+=`<button class="btn warn" type="button" data-go="f" data-k="vacia">No quedó preñada / abortó</button>`;
   if(!mat)h+=`<div class="sec"><h3>Medicamentos</h3>${tl(T.filter(m=>m.para==='cerda'))}${viejo?'':`<button class="btn s" type="button" data-go="f" data-k="medicar" data-x="gestacion" data-id="${esc(c.id)}">Aplicar medicamento</button>`}</div>`}
  if(mat||viejo){const pn=PN(ci),LL=lechDe(ci.id),hay=!!pa.fecha;
-  h+=`<div class="sec"><h3>Parto <small>Jaula ${esc(ci.ingreso?.n||'—')}</small></h3>${kv([['Entró a maternidad',ci.ingreso?.ts?fhora(ci.ingreso.ts):fdia(ci.ingreso?.fecha)],['Fecha probable',cf?fdia(pp):'—'],['Empezó',pa.inicio?fhora(pa.inicio):fdia(pa.fecha)],['Duración',pa.enCurso?'En curso':pa.dur?fN(pa.dur)+' horas':'—'],['Atendió',pa.atendio||'—']])}
+  h+=`<div class="sec"><h3>Parto <small>Jaula ${esc(ci.ingreso?.n||'—')}</small></h3>${kv([['Entró a maternidad',ci.ingreso?.ts&&(!ci.ingreso.fecha||new Date(ci.ingreso.ts).toLocaleDateString('en-CA')===ci.ingreso.fecha)?fhora(ci.ingreso.ts):fdia(ci.ingreso?.fecha)],['Fecha probable',cf?fdia(pp):'—'],['Empezó',pa.inicio?fhora(pa.inicio):fdia(pa.fecha)],['Duración',pa.enCurso?'En curso':pa.dur?fN(pa.dur)+' horas':'—'],['Atendió',pa.atendio||'—']])}
   ${hay?`<div class="cells">${[['Nacidos totales',pn.NT],['Vivos',pn.NV],['Machos / hembras',pn.M!=null?pn.M+' / '+pn.H:'—'],['Muertos',pn.NM],['Momias',pn.Mo],['Peso camada',pn.peso?fN(pn.peso)+' kg':'—']].map(([a,b])=>`<div class="cell"><span>${a}</span>${esc(b)}</div>`).join('')}</div>`:''}
   ${pa.foto?`<a class="camada" data-foto="${esc(pa.foto)}" target="_blank" rel="noopener"><img data-foto="${esc(pa.foto)}" alt="Foto de la camada"></a>`:''}
   ${LL.length?tablaLech(LL):''}
-  ${!viejo&&!hay&&esAdmin()?B('parto','Cargar un parto que ya pasó'):''}${viejo?'':!hay||pa.enCurso?B('partoVivo',pa.enCurso?'Seguir parto en vivo':'Empezó el parto','','btn p'):B('parto','Corregir parto')}${viejo||pa.enCurso?'':B('ingreso','Cambiar de jaula')}${viejo||hay?'':B('vacia','No quedó preñada / abortó')}</div>`;
+  ${!viejo&&!hay&&esAdmin()?B('parto','Cargar un parto que ya pasó'):''}${viejo?'':!hay||pa.enCurso?B('partoVivo',pa.enCurso?'Seguir parto en vivo':'Empezó el parto','','btn p'):B('parto','Corregir parto')}${!viejo&&pa.enCurso&&esAdmin()?B('parto','Ya parió: escribir el resumen')+B('partoCancel','Quitar el parto en vivo (fue un error)','','btn warn'):''}${viejo||pa.enCurso?'':B('ingreso','Cambiar de jaula')}${viejo||hay?'':B('vacia','No quedó preñada / abortó')}</div>`;
   if(hay){const ev=S.eventos.filter(x=>x.cicloId===ci.id&&x.tipo==='muerte'),tr=S.eventos.filter(x=>x.tipo==='traspaso'&&(x.deCiclo===ci.id||x.aCiclo===ci.id));
    const qd=tr.filter(x=>x.deCiclo===ci.id).reduce((s,x)=>s+(+x.n||0),0),rc=tr.filter(x=>x.aCiclo===ci.id).reduce((s,x)=>s+(+x.n||0),0),mu=ev.reduce((s,x)=>s+(+x.n||1),0);
    h+=`<div class="sec"><h3>Lechones</h3><div class="cells">${[['Parió vivos',PN(ci).NV],['Se le pasaron a otra',qd?'−'+qd:'0'],['Recibió de otra',rc?'+'+rc:'0'],['Murieron',mu?'−'+mu:'0']].map(([a,b])=>`<div class="cell"><span>${a}</span>${esc(b)}</div>`).join('')}</div><p style="font-weight:900;font-size:19px;margin:12px 0 0">Está criando ahora: <span class="saldo" style="font-size:34px">${saldo(ci)}</span></p><p class="hint">En el historial siempre queda lo que parió. Lo de equilibrar solo cambia los que cría.</p>
@@ -749,7 +749,7 @@ const optJaulas=(sel,yoCi)=>`<div class="opts">${Array.from({length:nJaulas()},(
 F.ingreso=()=>{const ci=CI(),i=ci?.ingreso||{};return `<h2 class="ttl">${i.n?'Cambiar de jaula':'Pasar a maternidad'} · ${tit(C0())}</h2><form data-f="ingreso"><label class="f">¿En cuál jaula?</label>${optJaulas(i.n,ci?.id)}${fecha('fecha','Fecha de ingreso',i.fecha)}${fin()}</form>`};
 F.asignar=()=>{const L=proximas();
  return `<h2 class="ttl">Jaula ${esc(V.x)}</h2>${L.length?`<p style="font-weight:700">Cerdas que van a parir en los próximos ${+S.cfg.diasAntes||10} días. Toque la que va para esta jaula.</p>${L.map(c=>{const pp=addD(fMonta(cicloAb(c.id)),S.cfg.diasGestacion),d=dif(hoy(),pp);return `<button class="btn ${d<=2?'warn':'p'}" type="button" data-meter="${esc(c.id)}" style="min-height:76px"><span>Cerda #${esc(c.numero)}<br><small style="font-weight:700">Parto ${esc(cuando(pp))} · ${esc(fcor(pp))}</small></span></button>`}).join('')}<p class="auto">La fecha y la hora de entrada se guardan solas.</p>`:`<div class="empty">Ninguna cerda va a parir en los próximos ${+S.cfg.diasAntes||10} días.</div>`}`};
-F.parto=()=>{const ci=CI(),p=ci?.parto||{},ind=lechDe(ci?.id).length;return `<h2 class="ttl">Corregir parto · ${tit(C0())}</h2><form data-f="parto">
+F.parto=()=>{const ci=CI(),p=ci?.parto||{},ind=lechDe(ci?.id).length;return `<h2 class="ttl">${p.enCurso?'Resumen del parto':'Corregir parto'} · ${tit(C0())}</h2>${p.enCurso?'<p class="hint">Escriba cómo quedó el parto. Se cierra el parto en vivo.</p>':''}<form data-f="parto">
  ${fecha('fecha','Fecha del parto',p.fecha)}
  ${ind?'<p class="hint">Los nacidos y el peso salen de los lechones registrados uno por uno.</p>':`<label class="f">Nacidos vivos</label>${stepper('NV',p.NV??'')}
  <label class="f">Nacidos muertos</label>${stepper('NM',p.NM??0)}
@@ -776,7 +776,9 @@ F.partoVivo=()=>{const c=C0(),ci=CI();if(!ci)return'<div class="empty">Primero r
  <label class="f">Peso (kg)</label>${stepper('peso','',0.1)}</div>
  <p class="auto">La hora se guarda sola.</p>${fin('Guardar lechón')}</form>
  ${L.length?tablaLech(L,true):''}
- <button class="btn s" type="button" data-go="f" data-k="partoFin" style="margin-top:18px;min-height:70px">Terminó el parto</button>`};
+ <button class="btn s" type="button" data-go="f" data-k="partoFin" style="margin-top:18px;min-height:70px">Terminó el parto</button>
+ ${esAdmin()?`<div class="sec"><h3>¿Lo abrió por error?</h3><button class="btn s" type="button" data-go="f" data-k="parto">Ya parió: escribir el resumen</button>${L.length?'':'<button class="btn warn" type="button" data-go="f" data-k="partoCancel">Quitar el parto en vivo</button>'}</div>`:''}`};
+F.partoCancel=()=>{const ci=CI(),n=lechDe(ci?.id).length;return `<h2 class="ttl">Quitar parto en vivo · ${tit(C0())}</h2>${n?'<div class="empty">Ya hay lechones registrados en este parto. Use «Ya parió: escribir el resumen» para corregirlo.</div>':'<p style="font-weight:700">La cerda vuelve a quedar esperando parto, como si no se hubiera tocado «Empezó el parto».</p><form data-f="partoCancel">'+fin('Sí, quitarlo')+'</form>'}`};
 F.partoFin=()=>{const ci=CI(),pn=PN(ci);return `<h2 class="ttl">Terminar parto · ${tit(C0())}</h2>
  <div class="cells">${[['Nacidos totales',pn.NT],['Vivos',pn.NV],['Machos / hembras',(pn.M??0)+' / '+(pn.H??0)],['Muertos',pn.NM],['Momias',pn.Mo],['Peso camada',fN(pn.peso)+' kg']].map(([a,b])=>`<div class="cell"><span>${a}</span>${esc(b)}</div>`).join('')}</div>
  <form data-f="partoFin"><label class="f">Foto de toda la camada</label>${fotoIn()}
@@ -1075,12 +1077,14 @@ const H={
  async sanidad(d){if(needCi())return needCi();const k=sanKey(V.x);
   return await guardar(()=>upCi({sanidad:{[k]:d.get('r')==='borrar'?null:(d.get('fecha')||hoy())}}))&&atras()},
  async ingreso(d){if(needCi())return needCi();const n=d.get('n');if(!n)return'Escoja la jaula.';const o=enJaula(n);if(o&&o.id!==CI().id)return'Esa jaula está ocupada.';
-  return await guardar(async()=>{await upCi({ingreso:{fecha:d.get('fecha')||CI().ingreso?.fecha||hoy(),n:String(n),ts:Date.now()}});await db.doc('cerdas/'+V.id).update({jaulaG:''})})&&atras()},
+  return await guardar(async()=>{const fi=d.get('fecha')||CI().ingreso?.fecha||hoy();await upCi({ingreso:{fecha:fi,n:String(n),ts:fi===hoy()?Date.now():null}});await db.doc('cerdas/'+V.id).update({jaulaG:''})})&&atras()},
  async asignar(d){const cid=d.get('cid');if(!cid)return'Escoja la cerda.';const ci=cicloAb(cid);if(!ci)return'Esa cerda no tiene hoja abierta.';if(enJaula(V.x))return'Esa jaula ya está ocupada.';
   return await guardar(()=>db.doc('ciclos/'+ci.id).update({ingreso:{fecha:hoy(),n:String(V.x),ts:Date.now()}}),'Cerda en la jaula '+V.x)&&atras()},
  async parto(d){if(needCi())return needCi();const f=d.get('fecha')||CI().parto?.fecha||hoy(),p={fecha:f,NV:N(d.get('NV')),NM:N(d.get('NM')),Mo:N(d.get('Mo')),peso:N(d.get('peso'))||'',dur:N(d.get('dur'))||'',atendio:T(d,'atendio')};
-  const ci=CI(),c=C0(),ind=lechDe(ci.id).length,nuevo=!ci.parto?.contado;if(ind){delete p.NV;delete p.NM;delete p.Mo;delete p.peso;p.NV=PN(ci).NV}else if(!NT(p))return'Escriba cuántos lechones nacieron.';p.contado=true;p.enCurso=false;
-  return await guardar(async()=>{await upCi({parto:p});await db.doc('cerdas/'+c.id).update({estado:'lactando',fParto:f,ultVivos:p.NV,...(nuevo?{partos:(+c.partos||0)+1}:{})})})&&atras()},
+  const ci=CI(),c=C0(),ind=lechDe(ci.id).length,nuevo=!ci.parto?.contado;if(ind){delete p.NV;delete p.NM;delete p.Mo;delete p.peso;p.NV=PN(ci).NV}else if(!NT(p))return'Escriba cuántos lechones nacieron.';p.contado=true;if(ci.parto?.enCurso&&!ind)p.inicio=null;p.enCurso=false;
+  return await guardar(async()=>{await upCi({parto:p});await db.doc('cerdas/'+c.id).update({estado:'lactando',fParto:f,ultVivos:p.NV,...(nuevo?{partos:(+c.partos||0)+1}:{})})})&&(pila.at(-1)?.k==='partoVivo'&&pila.pop(),atras())},
+ async partoCancel(){const ci=CI();if(!ci?.parto?.enCurso)return'Ese parto no está en curso.';if(lechDe(ci.id).length)return'Ya hay lechones registrados.';
+  return await guardar(()=>upCi({parto:null}),'Parto en vivo quitado')&&(pila.at(-1)?.k==='partoVivo'&&pila.pop(),atras())},
  async manejo(d){if(needCi())return needCi();return await guardar(()=>upCi({descolmillo:T(d,'descolmillo'),castro:T(d,'castro')}))&&atras()},
  async muerte(d){const ci=CI();if(!ci?.parto)return'Primero registre el parto.';const ca=d.get('causa')==='Otra'?T(d,'otra')||'Otra':d.get('causa'),lid=d.get('lechonId');
   if(lechDe(ci.id).some(l=>l.estado==='vivo'&&!l.murio)&&lid===null)return'Escoja cuál lechón murió.';if(!ca)return'Escoja la causa.';
