@@ -404,7 +404,7 @@ function comp(){const o={porAli:{},detalle:{}};for(const c of activas()){const r
  return o}
 function saldo(ci){if(!ci?.parto)return null;let s=PN(ci).NV;
  for(const e of S.eventos){if(e.tipo==='muerte'&&e.cicloId===ci.id)s-=+e.n||0;if(e.tipo==='traspaso'){if(e.deCiclo===ci.id)s-=+e.n||0;if(e.aCiclo===ci.id)s+=+e.n||0}}return s}
-const lastDestete=cid=>{const L=ciclosDe(cid).filter(c=>c.destete?.fecha);return L.length?L[L.length-1].destete.fecha:(cerda(cid)?.fDestete||'')};
+const lastDestete=cid=>{const L=ciclosDe(cid).filter(c=>c.destete?.fecha),a=L.length?L[L.length-1].destete.fecha:'',b=cerda(cid)?.fDestete||'';return a>b?a:b};
 const paraTxt=m=>{const n=+m.animales||1;
  if(m.para==='cerda')return nomC(m.cerdaId);
  if(m.para==='lechon')return '1 lechón'+(m.cerdaId?' de la '+nomC(m.cerdaId).toLowerCase():'');
@@ -636,12 +636,12 @@ ${B('cerdaNueva','+ Nueva cerda','','btn p','style="margin-top:0"')}
 VIEWS.hoja=()=>{const c=cerda(V.id);if(!c)return back+'<div class="empty">No se encontró esta cerda.</div>';
  const e=estadoDe(c),all=ciclosDe(c.id),ci=V.ciclo?ciclo(V.ciclo):cicloAb(c.id),viejo=ci&&!ci.abierto;
  const g=S.cfg,fm=fMonta(ci),cf=confirmada(ci),pp=fm?addD(fm,g.diasGestacion):null,dg=fm?dif(fm,hoy()):null,P=pendientes(c),mat=!!(ci&&(ci.ingreso?.n||ci.parto?.fecha));
- let h=`${back}<div class="row"><h2 class="ttl" style="margin:0">${tit(c)}</h2><span class="chip e-${e}" style="font-size:19px;padding:8px 16px">${ESTADOS[e]}</span></div>
+ let h=`${back}<div class="row"><h2 class="ttl" style="margin:0">${tit(c)}</h2><span class="chip e-${e}" style="font-size:19px;padding:8px 16px">${ESTADOS[e]}</span></div>${esAdmin()&&!V.ciclo?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="mini" type="button" data-go="f" data-k="cerdaEditar" style="margin:0">Editar datos</button><button class="mini" type="button" data-go="f" data-k="bajaC" style="margin:0;border-color:var(--red);color:var(--red)">Dar de baja (murió, vendida…)</button></div>`:''}
  <p class="muted" style="font-weight:800;margin:6px 0 0">${mat&&!viejo?'Maternidad · Jaula '+esc(ci.ingreso?.n||'—'):'Gestación'+(c.jaulaG?' · Jaula '+esc(c.jaulaG):' · sin jaula')}${c.linea?' · Línea '+esc(c.linea):''}${ci?' · Parto N° '+esc(ci.numParto):''}</p>`;
  if(!viejo)h+=`<div class="toca"><h3>Lo que toca ahora</h3>${P.length?P.map(p=>`<button class="btn ${p.r?'warn':'p'}" type="button" data-go="f" data-k="${p.k}" data-x="${esc(p.x||'')}"><span>${esc(p.t)}<br><small style="font-weight:700">${esc(p.s)}</small></span></button>`).join(''):`<p style="font-weight:800;margin:6px 0 0">Nada pendiente hoy.${fm&&!ci?.parto?` Va en el día ${dg} de gestación.`:''}</p>`}</div>`;
  if(!ci){h+=c.estado&&c.estado!=='vacia'&&(c.fInsem||c.fParto)?`<div class="sec"><h3>Pasar a la hoja nueva</h3><p style="font-weight:700">Esta cerda tiene datos de antes. Toque para crear su hoja.</p><button class="btn p" type="button" data-migrar="${esc(c.id)}">Crear hoja con esos datos</button></div>`:'';
   const np=(+c.partos||0)+1,ud=lastDestete(c.id);
-  const fdp=postDestete(c),ca=+S.cfg.celoMin||5,cb=+S.cfg.celoMax||8;h+=`<div class="sec"><h3>Tarjeta nueva <small>Parto N° ${np}</small></h3>${kv([['Cerda','#'+c.numero],['Partos que ya tiene',+c.partos||0],['Último destete',ud?fdia(ud):'—'],...(fdp?[['Celo esperado',fcor(addD(fdp,ca))+' al '+fcor(addD(fdp,cb))],['Semen',c.semen===fdp?'Ya se pidió':'Pedir el '+fcor(addD(fdp,ca-(+S.cfg.diasSemen||2)))]]:[])])}<p class="hint" style="margin-top:8px">El número y los partos no se cambian.</p></div>
+  const fdp=postDestete(c),ca=+S.cfg.celoMin||5,cb=+S.cfg.celoMax||8;h+=`<div class="sec"><h3>Tarjeta nueva <small>Parto N° ${np}</small></h3>${kv([['Cerda','#'+c.numero],['Partos que ya tiene',+c.partos||0],['Último destete',ud?fdia(ud):'—'],...(fdp?[['Celo esperado',fcor(addD(fdp,ca))+' al '+fcor(addD(fdp,cb))],['Semen',c.semen===fdp?'Ya se pidió':'Pedir el '+fcor(addD(fdp,ca-(+S.cfg.diasSemen||2)))]]:[])])}${esAdmin()?'':'<p class="hint" style="margin-top:8px">El número y los partos no se cambian.</p>'}</div>
   <div class="sec"><h3>Inseminación</h3>${kv([['Fecha','—'],['Macho o pajilla','—']])}</div>
   <div class="sec"><h3>Recelos</h3>${CHK0().map(([k,n])=>`<div class="chk"><span>${n}<small>Se calcula al inseminar</small></span><span>Pendiente</span></div>`).join('')}</div>
   <div class="sec"><h3>Fecha probable de parto</h3><p style="font-weight:700;margin:8px 0 0">Se calcula sola cuando la cerda pase los dos recelos.</p></div>`;
@@ -728,6 +728,10 @@ F.ventaPC=()=>{const c=corral(V.corral,'pc'),n=+c.n||0;return `<h2 class="ttl">V
  <label class="f">Peso total (kg, opcional si es por lechón)</label>${stepper('peso','',1)}
  <label class="f">Precio</label><input type="number" inputmode="numeric" name="precio" placeholder="$">
  <div class="calc" id="vpc"></div>${txt('comprador','Comprador (opcional)')}${fecha()}${fin()}</form>`};
+F.bajaC=()=>{const c=C0();return `<h2 class="ttl">Dar de baja · ${tit(c)}</h2><p style="font-weight:700">La cerda sale de la granja. Su historial queda guardado y su jaula queda libre.</p><form data-f="bajaC">
+ <label class="f">¿Qué pasó?</label>${opts('motivo',[['Murió','Murió'],['Vendida','Vendida'],['Descarte','Descarte'],['Otro','Otro']],'')}<div class="if if-otromot">${txt('otro','¿Qué pasó?')}</div>
+ ${fecha('fecha','Fecha')}<label class="f">Nota (opcional)</label><textarea name="nota"></textarea>${fin('Dar de baja')}</form>
+ <div class="sec" style="margin-top:24px"><h3>¿La creó por error?</h3><p class="hint">Esto borra la cerda y todas sus tarjetas. No se puede deshacer.</p><button class="btn warn" type="button" data-borrarcerda="${esc(c?.id)}">Borrar por completo</button></div>`};
 F.check=()=>{const k=CHK0().find(x=>x[0]===V.x),ci=CI(),r=ci?.checks?.[V.x],fm=fMonta(ci),bl=ci&&!r?chkHab(ci,V.x):'';if(bl)return `<h2 class="ttl">${k[1]} · ${tit(C0())}</h2><div class="empty">${esc(bl)}.</div>`;
  return `<h2 class="ttl">${k[1]} · ${tit(C0())}</h2><p style="font-weight:700">Inseminada el ${esc(fdia(fm))}. ¿Volvió a ponerse en calor?</p>
  <form data-f="check"><input type="hidden" name="r" value="">${fecha('fecha','Fecha de la revisión',r?.f)}<p class="err" id="err"></p>
@@ -808,8 +812,9 @@ F.cerdaNueva=()=>`<h2 class="ttl">Nueva cerda${V.x?' · jaula '+esc(V.x):''}</h2
  <p class="muted" style="font-weight:700">Después de guardar se abre su hoja para registrar la monta o lo que esté pasando.</p>${fin()}</form>`;
 F.cerdaEditar=()=>{const c=C0();return `<h2 class="ttl">Corregir ${tit(c)}</h2><form data-f="cerdaEditar">
  ${esAdmin()?txt('numero','Número o arete',c?.numero):`<label class="f">Número</label><p style="font-weight:900;font-size:22px;margin:0">#${esc(c?.numero)}</p><p class="hint">El número y los partos no se cambian.</p>`}${txt('linea','Línea',c?.linea||'')}${txt('nombre','Nombre',c?.nombre||'')}
+ ${esAdmin()?`<label class="f">Partos que ya tiene</label>${stepper('partos',+c?.partos||0)}<label class="f">Fecha del último destete</label><p class="hint">Desde esta fecha se cuenta el celo (días 5 a 8) y el pedido de semen</p><input type="date" name="fDestete" value="${esc(lastDestete(c?.id)||'')}" max="${hoy()}">`:''}
  <label class="f">Notas</label><textarea name="notas">${esc(c?.notas||'')}</textarea>${fin('Guardar cambios')}
- ${esAdmin()?`<button class="btn warn" type="button" data-baja="${esc(c?.id)}">Sacar del inventario (vendida o muerta)</button>`:''}</form>`};
+ ${esAdmin()?`<button class="btn warn" type="button" data-go="f" data-k="bajaC">Dar de baja (murió, vendida…)</button>`:''}</form>`};
 F.ajustes=()=>{const g=S.cfg,it=(n,l,v)=>`<div class="aji"><label for="aj_${n}">${l}</label>${stepper(n,v).replace('name="'+n+'"','name="'+n+'" id="aj_'+n+'"')}</div>`;
  return `<h2 class="ttl">Ajustes</h2><form data-f="ajustes">
  <div class="aji" style="display:flex;gap:10px;align-items:center"><label for="aj_granja" style="min-height:0;margin:0">Granja</label><input type="text" id="aj_granja" name="granja" value="${esc(g.granja||'')}" style="min-height:40px;font-size:17px;padding:6px 10px"></div>
@@ -918,7 +923,7 @@ VIEWS.resumen=()=>{const mes=V.mes||hoy().slice(0,7),en=f=>String(f||'').startsW
  const kgAli=S.comida.filter(x=>en(x.fecha)).reduce((t,x)=>t+itemsC(x).reduce((a,i)=>a+ +i.kg,0),0)+S.consumo.filter(x=>en(x.id)).reduce((s,x)=>s+Object.values(x.porAli||{}).reduce((a,v)=>a+(+v||0),0),0)+sum(ma.filter(m=>m.tipo==='consumo'),kgMov);
  const st=[[pa.length,'partos'],[sum(pa,c=>PN(c).NT),'nacidos totales'],[sum(pa,c=>PN(c).NV),'nacidos vivos'],[sum(pa,c=>PN(c).NM),'nacidos muertos'],[sum(pa,c=>PN(c).Mo),'momificados'],[sum(ev.filter(e=>e.tipo==='muerte'),e=>e.n),'lechones muertos en maternidad'],[sum(de,c=>c.destete.n),'destetados'],[montas,'montas'],
   [pa.length?fN(sum(pa,c=>PN(c).NV)/pa.length):'—','vivos por parto'],[kgAli,'kg de alimento gastados'],[sum(ev.filter(e=>e.tipo==='ventaPC'),e=>e.n),'lechones vendidos'],[fPeso(sum(ev.filter(e=>e.tipo==='ventaPC'),e=>e.total)),'vendido en lechones'],[sum(ev.filter(e=>e.tipo==='ventaCB'),e=>e.n),'cerdos vendidos en ceba'],[fPeso(sum(ev.filter(e=>e.tipo==='ventaCB'),e=>e.total)),'vendido en ceba'],[mm.filter(m=>m.tipo==='aplicacion').length,'aplicaciones de medicamento'],[fPeso(sum(mm.filter(m=>m.tipo==='compra'),m=>m.costo)),'gastado en medicamentos'],[fPeso(sum(ma.filter(m=>m.tipo==='compra'),m=>m.costo)),'gastado en alimento']];
- const rows=[...ev.filter(e=>e.tipo!=='alta').map(e=>({c:'eventos',id:e.id,f:e.fecha,ts:e.ts,t:['muertePC','entraPC','salePC','ventaCB','ventaPC'].includes(e.tipo)?(AR[e.area||'pc'].nom+' corral '+e.corral+': '+(e.tipo==='muertePC'?'murió 1 ('+e.causa+')':e.tipo==='entraPC'?'entraron '+e.n:e.tipo==='salePC'?'pasaron '+e.n+' a ceba':e.tipo==='ventaPC'?'vendidos '+e.n+' lechones · '+fPeso(e.total):'vendidos '+e.n+' · '+fN(e.peso)+' kg · '+fPeso(e.total))):e.tipo==='traslado'?nomC(e.cerdaId)+': pasó de la jaula '+e.de+' a la '+e.a:e.tipo==='vacia'?nomC(e.cerdaId)+': no quedó preñada ('+e.motivo+')':e.tipo==='muerte'?nomC(e.cerdaId)+': murió lechón ('+e.causa+')':e.tipo==='traspaso'?'Equilibrio: '+nomC(e.de)+(e.tuvoDe!=null?' (parió '+e.tuvoDe+')':'')+' pasó '+e.n+' lechones a la '+nomC(e.a).toLowerCase()+(e.tuvoA!=null?' (parió '+e.tuvoA+')':''):e.tipo==='nota'?nomC(e.cerdaId)+': '+e.texto:nomC(e.cerdaId)+': '+e.tipo,p:e.por})),
+ const rows=[...ev.filter(e=>e.tipo!=='alta').map(e=>({c:'eventos',id:e.id,f:e.fecha,ts:e.ts,t:['muertePC','entraPC','salePC','ventaCB','ventaPC'].includes(e.tipo)?(AR[e.area||'pc'].nom+' corral '+e.corral+': '+(e.tipo==='muertePC'?'murió 1 ('+e.causa+')':e.tipo==='entraPC'?'entraron '+e.n:e.tipo==='salePC'?'pasaron '+e.n+' a ceba':e.tipo==='ventaPC'?'vendidos '+e.n+' lechones · '+fPeso(e.total):'vendidos '+e.n+' · '+fN(e.peso)+' kg · '+fPeso(e.total))):e.tipo==='baja'?nomC(e.cerdaId)+': dada de baja ('+e.motivo+')':e.tipo==='traslado'?nomC(e.cerdaId)+': pasó de la jaula '+e.de+' a la '+e.a:e.tipo==='vacia'?nomC(e.cerdaId)+': no quedó preñada ('+e.motivo+')':e.tipo==='muerte'?nomC(e.cerdaId)+': murió lechón ('+e.causa+')':e.tipo==='traspaso'?'Equilibrio: '+nomC(e.de)+(e.tuvoDe!=null?' (parió '+e.tuvoDe+')':'')+' pasó '+e.n+' lechones a la '+nomC(e.a).toLowerCase()+(e.tuvoA!=null?' (parió '+e.tuvoA+')':''):e.tipo==='nota'?nomC(e.cerdaId)+': '+e.texto:nomC(e.cerdaId)+': '+e.tipo,p:e.por})),
   ...mm.map(m=>({cp:m.tipo==='compra',c:'movMed',id:m.id,f:m.fecha,ts:m.ts,t:m.tipo==='compra'?'Compra '+(med(m.medId)?.nombre||'?')+': +'+fN(m.cantidad)+' '+(med(m.medId)?.unidad||'')+(m.costo?' · '+fPeso(m.costo):''):(med(m.medId)?.nombre||'?')+': '+fN(m.cantidad)+' '+(med(m.medId)?.unidad||'')+' → '+paraTxt(m),p:m.por})),
   ...ma.map(m=>({cp:m.tipo==='compra',c:'movAli',id:m.id,f:m.fecha,ts:m.ts,t:(m.tipo==='compra'?'Llegó ':'Gasto extra ')+(ali(m.aliId)?.nombre||'alimento')+': '+fKg(kgMov(m),ali(m.aliId))+(m.costo?' · '+fPeso(m.costo):''),p:m.por}))]
   .sort((a,b)=>String(b.f).localeCompare(String(a.f))||(b.ts||0)-(a.ts||0));
@@ -1003,6 +1008,8 @@ app.addEventListener('click',async e=>{const t=e.target;
   if(await guardar(async()=>{await db.doc('ciclos/'+ci.id).update({ingreso:{fecha:hoy(),n:String(V.x),ts:Date.now()}});await db.doc('cerdas/'+mt.dataset.meter).update({jaulaG:''})},'Cerda #'+cerda(mt.dataset.meter)?.numero+' en la jaula '+V.x))atras();else mt.disabled=false;return}
  if(t.closest('[data-empezar]')){if(await guardar(()=>upCi({parto:{fecha:hoy(),inicio:Date.now(),enCurso:true,atendio:yo}}),'Parto iniciado'))setTimeout(render,150);return}
  const two=(el,msg)=>{if(el.dataset.sure)return true;el.dataset.sure=1;el.textContent=msg;return false};
+ const bcd=t.closest('[data-borrarcerda]');if(bcd){if(!two(bcd,'¿Seguro? Se borra todo de esta cerda. Toque otra vez'))return;const id=bcd.dataset.borrarcerda;
+  const ok=await guardar(async()=>{for(const x of S.ciclos.filter(x=>x.cerdaId===id))await db.doc('ciclos/'+x.id).delete();await db.doc('cerdas/'+id).delete()},'Cerda borrada');if(ok){pila.length=0;V={v:'inicio'};render()}return}
  const bj=t.closest('[data-baja]');if(bj){if(!two(bj,'¿Seguro? Toque otra vez para sacarla'))return;
   if(await guardar(()=>db.doc('cerdas/'+bj.dataset.baja).update({activa:false}),'Cerda retirada')){pila.length=0;V={v:'cerdas'};render()}return}
  const bc=t.closest('[data-borrarciclo]');if(bc&&bc.dataset.borrarciclo){if(!two(bc,'¿Seguro? Se borra toda la hoja. Toque otra vez'))return;
@@ -1033,7 +1040,8 @@ const H={
   if(ok){let pv=pila.pop();while(pv&&pv.v==='f')pv=pila.pop();V=pv||{v:'inicio'};go('hoja',{id})}return ok},
  async cerdaEditar(d){const c=C0(),num=esAdmin()?T(d,'numero'):String(c.numero);if(!num)return'Escriba el número.';
   if(activas().some(x=>x.id!==c.id&&String(x.numero)===num))return'Ya existe otra cerda con el número '+num+'.';
-  return await guardar(()=>db.doc('cerdas/'+c.id).update({numero:num,linea:T(d,'linea'),nombre:T(d,'nombre'),notas:T(d,'notas')}))&&atras()},
+  const o={numero:num,linea:T(d,'linea'),nombre:T(d,'nombre'),notas:T(d,'notas')};if(esAdmin()){o.partos=N(d.get('partos'));o.fDestete=d.get('fDestete')||'';if(o.fDestete!==(c.fDestete||''))o.semen=null}
+  return await guardar(()=>db.doc('cerdas/'+c.id).update(o))&&atras()},
  async monta(d){const f=d.get('fecha')||hoy();const c=C0(),ci=CI();
   const s={fecha:f,machos:[T(d,'m1'),T(d,'m2'),T(d,'m3')].filter(Boolean),...marca()},sincro=d.get('sincro')||CI()?.sincro||'';
   return await guardar(async()=>{
@@ -1050,6 +1058,9 @@ const H={
  async ventaPC(d){const k=V.corral,c=corral(k,'pc'),n=N(d.get('n')),p=N(d.get('peso')),pr=N(d.get('precio')),modo=d.get('modo')||'lechon';if(!(n>0))return'Escriba cuántos se vendieron.';if(n>(+c.n||0))return'En el corral solo hay '+(+c.n||0)+'.';if(modo==='kilo'&&!(p>0))return'Escriba el peso total.';
   const total=Math.round(modo==='kilo'?p*pr:n*pr),rest=(+c.n||0)-n;
   return await guardar(async()=>{await setCorral('pc',k,{n:rest,...(rest?{}:{desde:''})});await db.collection('eventos').add({tipo:'ventaPC',area:'pc',corral:k,n,peso:p,precio:pr,modo,total,dias:c.desde?dif(c.desde,d.get('fecha')||hoy()):null,comprador:T(d,'comprador'),fecha:d.get('fecha')||hoy(),...marca()})},n+' lechones vendidos')&&atras()},
+ async bajaC(d){const c=C0(),m=d.get('motivo')==='Otro'?T(d,'otro')||'Otro':d.get('motivo');if(!m)return'Escoja qué pasó.';const f=d.get('fecha')||hoy(),ci=cicloAb(c.id);
+  const ok=await guardar(async()=>{await db.collection('eventos').add({tipo:'baja',cerdaId:c.id,motivo:m,nota:T(d,'nota'),fecha:f,...marca()});if(ci)await db.doc('ciclos/'+ci.id).update({abierto:false,baja:{motivo:m,fecha:f}});await db.doc('cerdas/'+c.id).update({activa:false,jaulaG:'',baja:{motivo:m,fecha:f}})},'#'+c.numero+' dada de baja');
+  if(ok){pila.length=0;V={v:'inicio'};render()}return ok},
  async check(d){if(needCi())return needCi();if(!CI().checks?.[V.x]&&chkHab(CI(),V.x))return chkHab(CI(),V.x)+'.';const r=d.get('r'),f=d.get('fecha')||hoy();if(!r)return'Toque O.K. o Repitió.';
   if(r==='borrar')return await guardar(()=>upCi({checks:{[V.x]:null},vacia:false}))&&atras();
   return await guardar(async()=>{await upCi({checks:{[V.x]:{r,f,por:yo}},vacia:r==='rep'});await db.doc('cerdas/'+V.id).update({estado:r==='rep'?'vacia':V.x==='r2'?'prenada':'inseminada'})},r==='rep'?'Guardado. Hay que inseminarla de nuevo':V.x==='r2'?'Pasó los dos recelos. Ya tiene fecha de parto':'Guardado. Pasó el primer recelo')&&atras()},
