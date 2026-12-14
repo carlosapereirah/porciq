@@ -116,7 +116,7 @@ insert into public.miembros(email,nombre,rol) values ('correo-del-administrador@
   on conflict (email) do update set rol = 'admin';
 -- Entrada con cédula
 alter table public.miembros add column if not exists cedula text unique;
-insert into public.miembros(email,nombre,rol,cedula) values ('CEDULA@cedula.porciq.com','Administrador','admin','CEDULA')
+insert into public.miembros(email,nombre,rol,cedula) values ('CEDULA@porciq.com','Administrador','admin','CEDULA')
   on conflict (email) do update set rol='admin', cedula=excluded.cedula;
 
 -- El administrador puede poner una clave nueva a una persona (no hay correo para recuperarla)

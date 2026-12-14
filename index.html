@@ -140,7 +140,7 @@ form:has([name=para][value=cerda]:checked) .if-cerda,form:has([name=para][value=
 const SB_URL='https://kmkkgfovmvjapedqhgid.supabase.co',SB_KEY='sb_publishable_m5gfg0tzxuW400sTr9537w_ES-FcUor';
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 window.AV_SB=sb;
-window.AV_CED=v=>{v=String(v||'').trim().toLowerCase();return v.includes('@')?v:(v.replace(/\D/g,'')?v.replace(/\D/g,'')+'@cedula.porciq.com':'')};
+window.AV_CED=v=>{v=String(v||'').trim().toLowerCase();return v.includes('@')?v:(v.replace(/\D/g,'')?v.replace(/\D/g,'')+'@porciq.com':'')};
 const $l=s=>document.getElementById(s),L=$l('login'),msg=(t,k='')=>{const m=$l('lmsg');m.textContent=t;m.className=k};
 let modo='entrar';
 const setModo=m=>{modo=m;$l('lpass').hidden=m==='olvido';$l('lpassl').hidden=m==='olvido';
