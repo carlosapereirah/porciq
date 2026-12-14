@@ -734,7 +734,7 @@ F.ventaPC=()=>{const c=corral(V.corral,'pc'),n=+c.n||0;return `<h2 class="ttl">V
 F.bajaC=()=>{const c=C0();return `<h2 class="ttl">Dar de baja · ${tit(c)}</h2><p style="font-weight:700">La cerda sale de la granja. Su historial queda guardado y su jaula queda libre.</p><form data-f="bajaC">
  <label class="f">¿Qué pasó?</label>${opts('motivo',[['Murió','Murió'],['Vendida','Vendida'],['Descarte','Descarte'],['Otro','Otro']],'')}<div class="if if-otromot">${txt('otro','¿Qué pasó?')}</div>
  ${fecha('fecha','Fecha')}<label class="f">Nota (opcional)</label><textarea name="nota"></textarea>${fin('Dar de baja')}</form>
- <div class="sec" style="margin-top:24px"><h3>¿La creó por error?</h3><p class="hint">Esto borra la cerda y todas sus tarjetas. No se puede deshacer.</p><button class="btn warn" type="button" data-borrarcerda="${esc(c?.id)}">Borrar por completo</button></div>`};
+ <div class="sec" style="margin-top:24px"><h3>¿La creó por error?</h3><p class="hint">Esto borra la cerda, todas sus tarjetas, partos, lechones e historial. No queda rastro y no se puede deshacer. Lo que se gastó de bodega no se devuelve.</p><button class="btn warn" type="button" data-borrarcerda="${esc(c?.id)}">Borrar por completo</button></div>`};
 F.check=()=>{const k=CHK0().find(x=>x[0]===V.x),ci=CI(),r=ci?.checks?.[V.x],fm=fMonta(ci),bl=ci&&!r?chkHab(ci,V.x):'';if(bl)return `<h2 class="ttl">${k[1]} · ${tit(C0())}</h2><div class="empty">${esc(bl)}.</div>`;
  return `<h2 class="ttl">${k[1]} · ${tit(C0())}</h2><p style="font-weight:700">Inseminada el ${esc(fdia(fm))}. ¿Volvió a ponerse en calor?</p>
  <form data-f="check"><input type="hidden" name="r" value="">${fecha('fecha','Fecha de la revisión',r?.f)}<p class="err" id="err"></p>
@@ -1016,7 +1016,7 @@ app.addEventListener('click',async e=>{const t=e.target;
  if(t.closest('[data-empezar]')){if(await guardar(()=>upCi({parto:{fecha:hoy(),inicio:Date.now(),enCurso:true,atendio:yo}}),'Parto iniciado'))setTimeout(render,150);return}
  const two=(el,msg)=>{if(el.dataset.sure)return true;el.dataset.sure=1;el.textContent=msg;return false};
  const bcd=t.closest('[data-borrarcerda]');if(bcd){if(!two(bcd,'¿Seguro? Se borra todo de esta cerda. Toque otra vez'))return;const id=bcd.dataset.borrarcerda;
-  const ok=await guardar(async()=>{for(const x of S.ciclos.filter(x=>x.cerdaId===id))await db.doc('ciclos/'+x.id).delete();await db.doc('cerdas/'+id).delete()},'Cerda borrada');if(ok){pila.length=0;V={v:'inicio'};render()}return}
+  const ok=await guardar(async()=>{const cs=new Set(S.ciclos.filter(x=>x.cerdaId===id).map(x=>x.id));for(const l of S.lechones.filter(l=>cs.has(l.cicloId)||l.cerdaId===id))await db.doc('lechones/'+l.id).delete();for(const e of S.eventos.filter(e=>(e.cerdaId===id||cs.has(e.cicloId))&&e.tipo!=='entraPC'||e.tipo==='traspaso'&&cs.has(e.deCiclo)&&cs.has(e.aCiclo)))await db.doc('eventos/'+e.id).delete();for(const x of cs)await db.doc('ciclos/'+x).delete();await db.doc('cerdas/'+id).delete()},'Cerda borrada');if(ok){pila.length=0;V={v:'inicio'};render()}return}
  const bj=t.closest('[data-baja]');if(bj){if(!two(bj,'¿Seguro? Toque otra vez para sacarla'))return;
   if(await guardar(()=>db.doc('cerdas/'+bj.dataset.baja).update({activa:false}),'Cerda retirada')){pila.length=0;V={v:'cerdas'};render()}return}
  const bc=t.closest('[data-borrarciclo]');if(bc&&bc.dataset.borrarciclo){if(!two(bc,'¿Seguro? Se borra toda la hoja. Toque otra vez'))return;
