@@ -138,7 +138,7 @@ form:has([name=para][value=cerda]:checked) .if-cerda,form:has([name=para][value=
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const SB_URL='https://x.supabase.co',SB_KEY='KEY';
+const SB_URL='__SB_URL__',SB_KEY='__SB_KEY__';
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 window.AV_SB=sb;
 const $l=s=>document.getElementById(s),L=$l('login'),msg=(t,k='')=>{const m=$l('lmsg');m.textContent=t;m.className=k};
@@ -331,8 +331,8 @@ const CHK0=()=>{const a=+S.cfg.recelo1||21,b=+S.cfg.recelo2||42;return[['r1','Pr
 const confirmada=ci=>ci?.checks?.r2?.r==='ok';
 const CC=[['S','Servicio',0],['d30','30 días',30],['d60','60 días',60],['d90','90 días',90],['P','Parto',null],['D','Destete',null]];
 const DEF={corralesN:4,cebaN:2,jaulas:8,jaulasG:30,recelo1:21,recelo2:42,diasAntes:10,diasGestacion:114,diasDestete:21,trabajadores:[],granja:'Agrovictoria',sanidad:[]};
-const S={cerdas:[],eventos:[],ciclos:[],lechones:[],consumo:[],meds:[],movMed:[],alis:[],movAli:[],cfg:{...DEF}};
-const NSUB=10,loaded=new Set();
+const S={pedidos:[],cerdas:[],eventos:[],ciclos:[],lechones:[],consumo:[],meds:[],movMed:[],alis:[],movAli:[],cfg:{...DEF}};
+const NSUB=11,loaded=new Set();
 let db=null,assets=null,cfgReady=false,dbOk=null,slow=false;
 let yo='';try{yo=localStorage.getItem('av_trab')||''}catch(e){}
 
@@ -408,11 +408,12 @@ function pendientes(c){const ci=cicloAb(c.id),est=estadoDe(c),h=hoy(),L=[],g=S.c
 function avisos(){const L=[];
  for(const c of activas())for(const p of pendientes(c))if(p.o!=='9')L.push({...p,t:p.t+' · Cerda #'+c.numero,go:'hoja',id:c.id});
  for(const m of S.meds){const s=stockMed(m.id),min=+m.minimo||0;
-  if(s<=0)L.push({o:'0',r:true,t:'Se acabó: '+m.nombre,s:'Hay que comprar',go:'med',id:m.id});
-  else if(s<=min)L.push({o:'1',r:false,t:'Hace falta: '+m.nombre,s:'Quedan solo '+fMed(m,s),go:'med',id:m.id})}
+  if(s<=0)L.push({o:'0',r:true,t:'Se acabó: '+m.nombre,s:'Hay que comprar',go:esAdmin()?'med':'pedidos',id:m.id});
+  else if(s<=min)L.push({o:'1',r:false,t:'Hace falta: '+m.nombre,s:'Quedan solo '+fMed(m,s),go:esAdmin()?'med':'pedidos',id:m.id})}
  for(const a of S.alis){const s=stockAli(a.id),u=usoDiario(a.id),dias=u>0?Math.floor(s/u):null,min=minKg(a);
-  if(s<=0)L.push({o:'0',r:true,t:'Se acabó el alimento: '+a.nombre,s:'Hay que comprar',go:'aliBodega'});
-  else if(s<=min||(dias!==null&&dias<=5))L.push({o:'1',r:dias!==null&&dias<=2,t:'Falta alimento: '+a.nombre,s:'Quedan '+fKg(s,a)+(dias!==null?' · alcanza unos '+dias+' días':''),go:'aliBodega'})}
+  if(s<=0)L.push({o:'0',r:true,t:'Se acabó el alimento: '+a.nombre,s:'Hay que comprar',go:esAdmin()?'aliBodega':'pedidos'});
+  else if(s<=min||(dias!==null&&dias<=5))L.push({o:'1',r:dias!==null&&dias<=2,t:'Falta alimento: '+a.nombre,s:'Quedan '+fKg(s,a)+(dias!==null?' · alcanza unos '+dias+' días':''),go:esAdmin()?'aliBodega':'pedidos'})}
+ if(esAdmin())for(const p of S.pedidos.filter(x=>x.estado!=='atendido'))L.push({o:'0',r:true,t:'Pedido de '+(p.tipo==='alimento'?'alimento':'medicina')+(p.por?' de '+p.por:''),s:(p.items||[]).map(i=>(i.cantidad?i.cantidad+' '+i.unidad+' de ':'')+i.nombre).join(', ')||p.nota||'',go:'pedidos'});
  return L.sort((a,b)=>(b.r-a.r)||String(a.o).localeCompare(String(b.o)))}
 
 /* ---------- piezas ---------- */
@@ -424,6 +425,8 @@ const img=(id,cls='thumb')=>id?`<a data-foto="${esc(id)}" target="_blank" rel="n
 const txt=(name,lab,val='',ph='')=>`<label class="f">${lab}</label><input type="text" name="${name}" value="${esc(val)}" placeholder="${esc(ph)}" autocomplete="off">`;
 const opts=(name,list,sel)=>`<div class="opts">${list.map(([v,t])=>`<label class="opt"><input type="radio" name="${name}" value="${esc(v)}" ${v===sel?'checked':''}><span>${t}</span></label>`).join('')}</div>`;
 const selCerda=(name='cerdaId',sel='',vacio='— Escoge la cerda —',filtro=()=>true)=>`<select name="${name}"><option value="">${vacio}</option>${activas().filter(filtro).map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>Cerda #${esc(c.numero)}${c.nombre?' · '+esc(c.nombre):''}</option>`).join('')}</select>`;
+const esAdmin=()=>window.AV_ME?.rol==='admin';
+const SOLO_ADMIN=['bodegaMenu','bodega','aliBodega','comprar','aliCompra','aliConsumo','med','acceso'],SOLO_ADMIN_F=['medEditar','aliEditar','ajustes'];
 const fin=(t='Guardar')=>`<p class="err" id="err"></p><button class="btn p" type="submit">${t}</button>`;
 const kv=L=>`<div class="kv">${L.map(([a,b])=>`<div><span>${a}</span><b>${esc(b??'—')}</b></div>`).join('')}</div>`;
 const B=(k,t,x='',cls='mini',extra='')=>`<button class="${cls}" type="button" data-go="f" data-k="${k}" data-x="${esc(x)}" ${extra}>${t}</button>`;
@@ -441,9 +444,9 @@ VIEWS.inicio=()=>{const L=avisos();return `
 <button class="tile" type="button" data-go="area" data-area="cb">${IC.caja}<span>Ceba</span></button>
 <button class="tile" type="button" data-go="medMenu">${IC.jer}<span>Medicamentos</span></button>
 <button class="tile" type="button" data-go="alimento">${IC.saco}<span>Alimento</span></button>
-<button class="tile" type="button" data-go="bodegaMenu">${IC.caja}<span>Bodega</span></button>
+${esAdmin()?`<button class="tile" type="button" data-go="bodegaMenu">${IC.caja}<span>Bodega</span></button>`:`<button class="tile" type="button" data-go="pedidos">${IC.caja}<span>Hacer pedido</span></button>`}
 <button class="tile" type="button" data-go="resumen">${IC.graf}<span>Resumen del mes</span></button>
-<button class="tile" type="button" data-go="f" data-k="ajustes" style="grid-column:1/-1;min-height:70px;flex-direction:row;align-items:center;justify-content:flex-start">${IC.aj}<span>Ajustes</span></button>
+${esAdmin()?`<button class="tile" type="button" data-go="f" data-k="ajustes" style="grid-column:1/-1;min-height:70px;flex-direction:row;align-items:center;justify-content:flex-start">${IC.aj}<span>Ajustes</span></button>`:''}
 </nav>`};
 
 const nJaulas=()=>Math.max(1,Math.min(40,+S.cfg.jaulas||8));
@@ -520,16 +523,22 @@ VIEWS.corral=()=>{const a=AV(),k=V.corral,c=corral(k,a),n=+c.n||0,al=ali(c.aliId
  <h3 class="sub">Movimientos</h3>${E.length?`<ul class="hist">${E.map(e=>`<li>${img(e.foto)}<b>${esc(fhora(e.ts))}</b> — ${e.tipo==='entraPC'?'Entraron '+esc(e.n)+(e.cerdaId?' del destete de la '+esc(nomC(e.cerdaId).toLowerCase()):e.de?' de '+esc(e.de):''):e.tipo==='salePC'?'Pasaron '+esc(e.n)+' a ceba (corral '+esc(e.aCorral||'')+')':e.tipo==='ventaCB'?'Vendidos '+esc(e.n)+' · '+fN(e.peso)+' kg · '+fPeso(e.total)+(e.comprador?' · '+esc(e.comprador):''):'Murió 1 · '+esc(e.causa)}<br><small>${e.por?'Por '+esc(e.por):''}</small></li>`).join('')}</ul>`:'<p class="muted" style="font-weight:700">Sin movimientos.</p>'}
  <h3 class="sub">Medicamentos</h3>${MP.length?`<ul class="hist">${MP.map(m=>`<li><b>${esc(fhora(m.ts))}</b> — ${esc(med(m.medId)?.nombre||'?')} ${fN(m.cantidad)} ${esc(med(m.medId)?.unidad||'')} · ${esc(m.animales)} animales · ${esc(m.motivo||'')}<br><small>${m.por?'Por '+esc(m.por):''}</small></li>`).join('')}</ul>`:'<p class="muted" style="font-weight:700">Ninguno.</p>'}`};
 VIEWS.medArea=()=>{const a=AV();return `${back}<h2 class="ttl">Medicamento · ${AR[a].nom}</h2><p style="font-weight:700">Toque el corral.</p><div class="psala">${Array.from({length:nC(a)},(_,i)=>penBtn(a,String(i+1),`data-go="f" data-k="medicar" data-x="${AR[a].mod}" data-area="${a}" data-corral="${i+1}"`)).join('')}</div>`};
-VIEWS.cuenta=()=>{const me=window.AV_ME||{};return `${back}<h2 class="ttl">Mi cuenta</h2>${kv([['Nombre',me.nombre||'—'],['Correo',me.email||'—'],['Permiso',me.rol==='admin'?'Administrador':'Trabajador']])}
+VIEWS.cuenta=()=>{const me=window.AV_ME||{};return `${back}<h2 class="ttl">Mi cuenta</h2>${kv([['Nombre',me.nombre||'—'],['Correo',me.email||'—'],['Permiso',me.rol==='admin'?'Administrador':'Encargado']])}
  ${me.rol==='admin'?`<button class="btn p" type="button" data-go="acceso">Personas con acceso</button>`:''}
  <button class="btn warn" type="button" data-salir>Salir de esta cuenta</button>`};
 VIEWS.acceso={form:1,h:()=>`${back}<h2 class="ttl">Personas con acceso</h2><p style="font-weight:700">Solo estos correos pueden entrar a la app. Para que alguien entre: agregue su correo aquí y dígale que entre a la página y toque “Es mi primera vez: crear mi clave”.</p>
  <form data-f="miembro" class="sec"><h3>Agregar persona</h3>${txt('nombre','Nombre')}<label class="f">Correo</label><input type="email" name="email" inputmode="email" autocomplete="off">
- <label class="f">Permiso</label>${opts('rol',[['trabajador','Trabajador'],['admin','Administrador']],'trabajador')}${fin('Dar acceso')}</form>
+ <label class="f">Permiso</label>${opts('rol',[['encargado','Encargado'],['admin','Administrador']],'encargado')}<p class="hint" style="margin-top:8px">El encargado hace todo lo de la granja pero no entra a bodega ni a ajustes; puede hacer pedidos.</p>${fin('Dar acceso')}</form>
  <div id="mlist" class="sec"><h3>Con acceso</h3><p class="muted" style="font-weight:700">Cargando…</p></div>`};
 async function cargarMiembros(){const el=document.getElementById('mlist');if(!el)return;const {data,error}=await window.AV_SB.from('miembros').select('email,nombre,rol').order('nombre');
  if(error){el.innerHTML='<h3>Con acceso</h3><p class="err">No se pudo cargar.</p>';return}
- el.innerHTML='<h3>Con acceso ('+data.length+')</h3><ul class="hist">'+data.map(m=>`<li><div class="row"><div style="flex:1"><b>${esc(m.nombre||'—')}</b> ${m.rol==='admin'?'<span class="chip e-prenada">Administrador</span>':''}<br><small>${esc(m.email)}</small></div>${m.email===window.AV_ME?.email?'':`<button class="del" type="button" data-quitar="${esc(m.email)}">Quitar</button>`}</div></li>`).join('')+'</ul>'}
+ el.innerHTML='<h3>Con acceso ('+data.length+')</h3><ul class="hist">'+data.map(m=>`<li><div class="row"><div style="flex:1"><b>${esc(m.nombre||'—')}</b> ${m.rol==='admin'?'<span class="chip e-prenada">Administrador</span>':'<span class="chip e-vacia">Encargado</span>'}<br><small>${esc(m.email)}</small></div>${m.email===window.AV_ME?.email?'':`<button class="del" type="button" data-quitar="${esc(m.email)}">Quitar</button>`}</div></li>`).join('')+'</ul>'}
+VIEWS.pedidos=()=>{const P=[...S.pedidos].sort((a,b)=>(b.ts||0)-(a.ts||0)),pend=P.filter(p=>p.estado!=='atendido'),hech=P.filter(p=>p.estado==='atendido').slice(0,15);
+ const li=p=>`<li><div class="row"><div style="flex:1"><b>${p.tipo==='alimento'?'Alimento':'Medicina'}</b> · ${esc(fhora(p.ts))}${p.por?' · '+esc(p.por):''}<br>${(p.items||[]).map(i=>esc((i.cantidad?i.cantidad+' '+i.unidad+' de ':'')+i.nombre)).join('<br>')}${p.nota?'<br><small>'+esc(p.nota)+'</small>':''}${p.estado==='atendido'?'<br><small>Atendido '+esc(fhora(p.atendido))+'</small>':''}</div>${esAdmin()&&p.estado!=='atendido'?`<button class="del" type="button" data-atender="${esc(p.id)}">Ya se pidió</button>`:''}</div></li>`;
+ return `${back}<h2 class="ttl">Pedidos</h2>${esAdmin()?'':'<p style="font-weight:700">Avísele al administrador qué hace falta comprar.</p>'}
+ <div class="two"><button class="btn p" type="button" data-go="f" data-k="pedido" data-x="alimento" style="margin-top:0">Pedir alimento</button><button class="btn s" type="button" data-go="f" data-k="pedido" data-x="medicina" style="margin-top:0">Pedir medicina</button></div>
+ <h3 class="sub">Pendientes</h3>${pend.length?`<ul class="hist">${pend.map(li).join('')}</ul>`:'<p class="muted" style="font-weight:700">No hay pedidos pendientes.</p>'}
+ ${hech.length?`<h3 class="sub">Ya atendidos</h3><ul class="hist">${hech.map(li).join('')}</ul>`:''}`};
 VIEWS.medMenu=()=>`${back}<h2 class="ttl">Aplicar medicamento</h2><p style="font-weight:700">¿En qué área está el animal?</p><div class="mods">
  <button class="tile" type="button" data-go="medMod" data-x="gestacion"><span>Gestación<small>${gestList().length} cerdas</small></span>${IC.pig}</button>
  <button class="tile" type="button" data-go="medMod" data-x="maternidad"><span>Maternidad<small>${matList().length} cerdas con sus lechones</small></span>${IC.pig}</button>
@@ -554,7 +563,7 @@ VIEWS.aliMod=()=>{const m=V.x;if(!S.alis.length)return `${back}<h2 class="ttl">A
  <div id="lista">${L.length?L.map(c=>{const r=racionDe(c),s=m==='maternidad'?subMat(c):estG(c).t;return `<div class="acard" data-q="${esc(String(c.numero).toLowerCase())}"><div class="row"><b style="font-size:28px;font-weight:900">#${esc(c.numero)}</b><span class="muted" style="font-weight:800;font-size:15px">${esc(s)}</span></div>
  <div class="pills">${S.alis.map(a=>`<button class="pill" type="button" aria-pressed="${a.id===r.aliId&&!!r.kg}" data-aa="${esc(c.id)}" data-a="${esc(a.id)}">${esc(a.nombre)}</button>`).join('')}</div>
  <div class="kgrow"><button type="button" data-ak="${esc(c.id)}" data-r="-0.5" aria-label="Menos">&minus;</button><b>${r.kg?fN(r.kg)+' kg':'Sin ración'}</b><button type="button" data-ak="${esc(c.id)}" data-r="0.5" aria-label="Más">+</button></div></div>`}).join(''):'<div class="empty">No hay cerdas aquí.</div>'}</div>`};
-VIEWS.bodegaMenu=()=>`${back}<h2 class="ttl">Bodega</h2><div class="mods"><button class="tile" type="button" data-go="bodega"><span>Medicamentos<small>compras y existencias</small></span>${IC.jer}</button><button class="tile" type="button" data-go="aliBodega"><span>Alimento<small>bultos que llegan y existencias</small></span>${IC.saco}</button></div>`;
+VIEWS.bodegaMenu=()=>`${back}<h2 class="ttl">Bodega</h2><div class="mods"><button class="tile" type="button" data-go="pedidos"><span>Pedidos<small>${S.pedidos.filter(p=>p.estado!=='atendido').length} pendientes</small></span>${IC.caja}</button><button class="tile" type="button" data-go="bodega"><span>Medicamentos<small>compras y existencias</small></span>${IC.jer}</button><button class="tile" type="button" data-go="aliBodega"><span>Alimento<small>bultos que llegan y existencias</small></span>${IC.saco}</button></div>`;
 const proximas=()=>activas().filter(c=>{const ci=cicloAb(c.id),fm=fMonta(ci);return ci&&fm&&!ci.parto&&!ci.ingreso?.n&&!ci.vacia&&confirmada(ci)&&dif(hoy(),addD(fm,S.cfg.diasGestacion))<=(+S.cfg.diasAntes||10)}).sort((a,b)=>String(fMonta(cicloAb(a.id))).localeCompare(fMonta(cicloAb(b.id))));
 VIEWS.sala=()=>{const N=nJaulas(),E=Array.from({length:N},(_,i)=>estJaula(i+1)),half=Math.ceil(N/2);
  const card=(e,j)=>`<button class="jl ${e.k}" type="button" ${e.ci?`data-go="hoja" data-id="${esc(e.ci.cerdaId)}"`:`data-go="f" data-k="asignar" data-x="${j}"`} aria-label="Jaula ${j}">${jaulaSVG(e)}<div class="n"><span>Jaula ${j}</span><span class="tag">${e.t}</span></div><div class="d">${e.c?'Cerda #'+esc(e.c.numero)+'<br>':''}${esc(e.d)}</div></button>`;
@@ -753,8 +762,12 @@ F.pcMuerte=()=>`<h2 class="ttl">Murió un animal · ${AR[AV()].nom} corral ${esc
 F.venta=()=>{const n=+corral(V.corral,'cb').n||0;return `<h2 class="ttl">Venta · Ceba corral ${esc(V.corral)}</h2><form data-f="venta"><label class="f">¿Cuántos animales se vendieron?</label><p class="hint">En el corral hay ${n}</p>${stepper('n','',1)}
  <label class="f">Peso total en pie (kg)</label>${stepper('peso','',5)}<label class="f">Precio por kilo</label><input type="number" inputmode="numeric" name="precio" placeholder="$">
  <div class="calc" id="venta"></div>${txt('comprador','Comprador (opcional)')}<p class="auto">La fecha y la hora se guardan solas.</p>${fin()}</form>`};
+F.pedido=()=>{const al=V.x==='alimento',L=al?S.alis:S.meds;return `<h2 class="ttl">Pedir ${al?'alimento':'medicina'}</h2><form data-f="pedido">
+ ${L.length?`<p class="hint">Ponga la cantidad solo en lo que haga falta.</p>`+L.map(x=>`<label class="f">${esc(x.nombre)}<small class="muted" style="display:block;font-size:15px">Quedan ${esc(al?fKg(stockAli(x.id),x):fMed(x,stockMed(x.id)))}</small></label>${stepper('q_'+x.id,'',1)}<p class="hint">${al?'bultos':'frascos'}</p>`).join(''):''}
+ ${txt('otro','¿Otra cosa? (opcional)','','Ej: jeringas, otro alimento')}<label class="f">Nota (opcional)</label><textarea name="nota"></textarea>
+ <p class="auto">La fecha, la hora y su nombre se guardan solos.</p>${fin('Enviar pedido')}</form>`};
 F.medicar=()=>{const m=V.x,c=V.id?cerda(V.id):null,ci=c?cicloAb(c.id):null,sl=ci?saldo(ci):null;
- if(!S.meds.length)return `<h2 class="ttl">Aplicar medicamento</h2><div class="empty">Primero hay que cargar medicamentos en la bodega.</div><button class="btn p" type="button" data-go="comprar">Cargar compra de medicamento</button>`;
+ if(!S.meds.length)return `<h2 class="ttl">Aplicar medicamento</h2><div class="empty">Todavía no hay medicamentos en la bodega.</div>${esAdmin()?`<button class="btn p" type="button" data-go="comprar">Cargar compra de medicamento</button>`:`<button class="btn p" type="button" data-go="pedidos">Hacer pedido de medicina</button>`}`;
  return `<h2 class="ttl">${c?'Cerda #'+esc(c.numero):V.corral?'Corral '+esc(V.corral):MODS[m]}</h2><p class="muted" style="font-weight:800;margin-top:-6px">${MODS[m]}${ci?.ingreso?.n?' · Jaula '+esc(ci.ingreso.n):''}${sl!=null?' · '+sl+' lechones':''}</p><form data-f="medicar">
  ${m==='maternidad'&&c&&ci?.parto?.fecha?`<label class="f">¿A quién se le puso?</label>${opts('para',[['cerda','A la cerda'],['lechones','A los lechones'],['lechon','A un lechón']],'cerda')}<div class="if if-n"><label class="f">¿A cuántos lechones?</label>${stepper('animales',sl??'')}</div>`
   :c?'<input type="hidden" name="para" value="cerda">':`<input type="hidden" name="para" value="grupo"><label class="f">¿A cuántos animales?</label>${stepper('animales',V.corral?corral(V.corral,AV()).n||'':'')}${V.corral?'':txt('lote','Corral o lote (opcional)')}`}
@@ -765,7 +778,7 @@ F.medicar=()=>{const m=V.x,c=V.id?cerda(V.id):null,ci=c?cicloAb(c.id):null,sl=ci
 VIEWS.f={form:1,h:()=>(V.k==='quien'?'':back)+(F[V.k]?F[V.k]():'')};
 
 /* ---------- medicamentos y alimento ---------- */
-VIEWS.aplicar={form:1,h:()=>{if(!S.meds.length)return `${back}<h2 class="ttl">Aplicar medicamento</h2><div class="empty">Primero hay que cargar medicamentos en la bodega.</div><button class="btn p" type="button" data-go="comprar">Cargar compra de medicamento</button>`;
+VIEWS.aplicar={form:1,h:()=>{if(!S.meds.length)return `${back}<h2 class="ttl">Aplicar medicamento</h2><div class="empty">Todavía no hay medicamentos en la bodega.</div>${esAdmin()?`<button class="btn p" type="button" data-go="comprar">Cargar compra de medicamento</button>`:`<button class="btn p" type="button" data-go="pedidos">Hacer pedido de medicina</button>`}`;
  const pr=V.para||(V.id?'cerda':'');return `${back}<h2 class="ttl">Aplicar medicamento</h2><form data-f="aplicar">
 <label class="f">1. ¿Qué medicamento?</label><select name="medId"><option value="">— Escoge el medicamento —</option>${S.meds.map(m=>`<option value="${esc(m.id)}">${esc(m.nombre)} (quedan ${fN(stockMed(m.id))} ${esc(m.unidad)})</option>`).join('')}</select>
 <label class="f">2. ¿A quién se le puso?</label>${opts('para',[['cerda','Una cerda'],['lechon','Un lechón'],['lechones','Varios lechones'],['cerdas','Varias cerdas'],['otro','Otros animales']],pr)}
@@ -829,18 +842,18 @@ VIEWS.resumen=()=>{const mes=V.mes||hoy().slice(0,7),en=f=>String(f||'').startsW
  const st=[[pa.length,'partos'],[sum(pa,c=>PN(c).NT),'nacidos totales'],[sum(pa,c=>PN(c).NV),'nacidos vivos'],[sum(pa,c=>PN(c).NM),'nacidos muertos'],[sum(pa,c=>PN(c).Mo),'momificados'],[sum(ev.filter(e=>e.tipo==='muerte'),e=>e.n),'lechones muertos en maternidad'],[sum(de,c=>c.destete.n),'destetados'],[montas,'montas'],
   [pa.length?fN(sum(pa,c=>PN(c).NV)/pa.length):'—','vivos por parto'],[kgAli,'kg de alimento gastados'],[sum(ev.filter(e=>e.tipo==='ventaCB'),e=>e.n),'cerdos vendidos en ceba'],[fPeso(sum(ev.filter(e=>e.tipo==='ventaCB'),e=>e.total)),'vendido en ceba'],[mm.filter(m=>m.tipo==='aplicacion').length,'aplicaciones de medicamento'],[fPeso(sum(mm.filter(m=>m.tipo==='compra'),m=>m.costo)),'gastado en medicamentos'],[fPeso(sum(ma.filter(m=>m.tipo==='compra'),m=>m.costo)),'gastado en alimento']];
  const rows=[...ev.filter(e=>e.tipo!=='alta').map(e=>({c:'eventos',id:e.id,f:e.fecha,ts:e.ts,t:['muertePC','entraPC','salePC','ventaCB'].includes(e.tipo)?(AR[e.area||'pc'].nom+' corral '+e.corral+': '+(e.tipo==='muertePC'?'murió 1 ('+e.causa+')':e.tipo==='entraPC'?'entraron '+e.n:e.tipo==='salePC'?'pasaron '+e.n+' a ceba':'vendidos '+e.n+' · '+fN(e.peso)+' kg · '+fPeso(e.total))):e.tipo==='muerte'?nomC(e.cerdaId)+': murió lechón ('+e.causa+')':e.tipo==='traspaso'?nomC(e.de)+' dio '+e.n+' lechones a la '+nomC(e.a).toLowerCase():e.tipo==='nota'?nomC(e.cerdaId)+': '+e.texto:nomC(e.cerdaId)+': '+e.tipo,p:e.por})),
-  ...mm.map(m=>({c:'movMed',id:m.id,f:m.fecha,ts:m.ts,t:m.tipo==='compra'?'Compra '+(med(m.medId)?.nombre||'?')+': +'+fN(m.cantidad)+' '+(med(m.medId)?.unidad||'')+(m.costo?' · '+fPeso(m.costo):''):(med(m.medId)?.nombre||'?')+': '+fN(m.cantidad)+' '+(med(m.medId)?.unidad||'')+' → '+paraTxt(m),p:m.por})),
-  ...ma.map(m=>({c:'movAli',id:m.id,f:m.fecha,ts:m.ts,t:(m.tipo==='compra'?'Llegó ':'Gasto extra ')+(ali(m.aliId)?.nombre||'alimento')+': '+fKg(kgMov(m),ali(m.aliId))+(m.costo?' · '+fPeso(m.costo):''),p:m.por}))]
+  ...mm.map(m=>({cp:m.tipo==='compra',c:'movMed',id:m.id,f:m.fecha,ts:m.ts,t:m.tipo==='compra'?'Compra '+(med(m.medId)?.nombre||'?')+': +'+fN(m.cantidad)+' '+(med(m.medId)?.unidad||'')+(m.costo?' · '+fPeso(m.costo):''):(med(m.medId)?.nombre||'?')+': '+fN(m.cantidad)+' '+(med(m.medId)?.unidad||'')+' → '+paraTxt(m),p:m.por})),
+  ...ma.map(m=>({cp:m.tipo==='compra',c:'movAli',id:m.id,f:m.fecha,ts:m.ts,t:(m.tipo==='compra'?'Llegó ':'Gasto extra ')+(ali(m.aliId)?.nombre||'alimento')+': '+fKg(kgMov(m),ali(m.aliId))+(m.costo?' · '+fPeso(m.costo):''),p:m.por}))]
   .sort((a,b)=>String(b.f).localeCompare(String(a.f))||(b.ts||0)-(a.ts||0));
  return `${back}<h2 class="ttl">Resumen del mes</h2><input type="month" id="mes" value="${esc(mes)}" aria-label="Mes">
 <div class="stats" style="margin-top:14px">${st.map(([n,t])=>`<div><b>${esc(typeof n==='number'?fN(n):n)}</b><span>${t}</span></div>`).join('')}</div>
 <h3 class="sub">Partos del mes</h3>${pa.length?`<div class="scroll"><table class="ht"><tr><th>Hembra</th><th>Fecha</th><th>NT</th><th>NV</th><th>NM</th><th>Mo</th><th>Saldo</th></tr>${pa.sort((a,b)=>a.parto.fecha.localeCompare(b.parto.fecha)).map(c=>`<tr><td>#${esc(cerda(c.cerdaId)?.numero||'?')}</td><td>${esc(fcor(c.parto.fecha))}</td><td>${PN(c).NT}</td><td>${PN(c).NV}</td><td>${PN(c).NM}</td><td>${PN(c).Mo}</td><td>${esc(saldo(c))}</td></tr>`).join('')}</table></div>`:'<div class="empty">Sin partos este mes.</div>'}
 <h3 class="sub">Otros registros</h3><p class="muted" style="font-weight:700;font-size:16px">Si algo quedó mal, bórrelo y regístrelo de nuevo. Los datos de las hojas se corrigen dentro de cada hoja.</p>
-${rows.length?`<ul class="hist">${rows.map(r=>`<li><div class="row"><div style="flex:1"><b>${esc(r.ts?fhora(r.ts):fdia(r.f))}</b> — ${esc(r.t)}<br><small>${r.p?'Por '+esc(r.p):''}</small></div><button class="del" type="button" data-del="${r.c}" data-id="${esc(r.id)}">Borrar</button></div></li>`).join('')}</ul>`:'<div class="empty">Nada registrado en este mes.</div>'}`};
+${rows.length?`<ul class="hist">${rows.map(r=>`<li><div class="row"><div style="flex:1"><b>${esc(r.ts?fhora(r.ts):fdia(r.f))}</b> — ${esc(r.t)}<br><small>${r.p?'Por '+esc(r.p):''}</small></div>${r.cp&&!esAdmin()?'':`<button class="del" type="button" data-del="${r.c}" data-id="${esc(r.id)}">Borrar</button>`}</div></li>`).join('')}</ul>`:'<div class="empty">Nada registrado en este mes.</div>'}`};
 
 /* ---------- navegación ---------- */
 let V={v:'inicio'};const pila=[];
-function go(v,p={}){pila.push(V);V={v,...p};render();scrollTo(0,0)}
+function go(v,p={}){if(!esAdmin()&&(SOLO_ADMIN.includes(v)||(v==='f'&&SOLO_ADMIN_F.includes(p.k)))){toast('Solo el administrador puede entrar ahí.',true);return}pila.push(V);V={v,...p};render();scrollTo(0,0)}
 function atras(){V=pila.pop()||{v:'inicio'};render();scrollTo(0,0);return true}
 function render(){const x=VIEWS[V.v]||VIEWS.inicio;app.innerHTML=typeof x==='function'?x():x.h();$('#quien').textContent=(window.AV_ME?.nombre||yo||'Mi cuenta')+' · cuenta';
  if(V.v==='acceso')cargarMiembros();
@@ -880,6 +893,7 @@ app.addEventListener('click',async e=>{const t=e.target;
  const rc=t.closest('[data-rac]');if(rc){if(rc.disabled)return;const c=cerda(rc.dataset.rac),r=racionDe(c),b=S.cfg.raciones?.[r.e]||{},kg=Math.max(0,Math.round((r.kg+ +rc.dataset.r)*10)/10);
   app.querySelectorAll(`[data-rac="${CSS.escape(c.id)}"]`).forEach(x=>x.disabled=true);
   await guardar(()=>db.doc('cerdas/'+c.id).update({racion:kg===+b.kg?null:{etapa:r.e,kg,aliId:r.aliId||b.aliId||''}}),'#'+c.numero+': '+fN(kg)+' kg al día');setTimeout(render,120);return}
+ const at=t.closest('[data-atender]');if(at){await guardar(()=>db.doc('pedidos/'+at.dataset.atender).update({estado:'atendido',atendido:Date.now(),atendidoPor:yo}),'Pedido marcado');return}
  if(t.closest('[data-salir]')){window.AV_SALIR();return}
  const qm=t.closest('[data-quitar]');if(qm){if(!qm.classList.contains('sure')){qm.classList.add('sure');qm.textContent='¿Seguro? Toque otra vez';return}
   const {error}=await window.AV_SB.from('miembros').delete().eq('email',qm.dataset.quitar);toast(error?'No se pudo quitar.':'Acceso quitado ✓',!!error);cargarMiembros();return}
@@ -977,7 +991,7 @@ const H={
   return await guardar(()=>db.doc('cerdas/'+c.id).update({hist:h,partos:Math.max(+c.partos||0,p)}))&&atras()},
  async nota(d){const t=T(d,'texto');if(!t)return'Escriba la nota.';return await guardar(()=>db.collection('eventos').add({cerdaId:V.id,tipo:'nota',texto:t,fecha:d.get('fecha')||hoy(),...marca()}))&&atras()},
  async miembro(d,f){const email=T(d,'email').toLowerCase(),nombre=T(d,'nombre');if(!nombre)return'Escriba el nombre.';if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return'Escriba un correo válido.';
-  const {error}=await window.AV_SB.from('miembros').upsert({email,nombre,rol:d.get('rol')||'trabajador'});if(error)return'No se pudo guardar.';toast(nombre+' ya tiene acceso ✓');document.querySelector('form[data-f=miembro]').reset();cargarMiembros();return true},
+  const {error}=await window.AV_SB.from('miembros').upsert({email,nombre,rol:d.get('rol')||'encargado'});if(error)return'No se pudo guardar.';toast(nombre+' ya tiene acceso ✓');document.querySelector('form[data-f=miembro]').reset();cargarMiembros();return true},
  async jaulaG(d){const j=d.get('j');if(!j)return'Escoja la jaula.';const o=enJaulaG(j);if(o&&o.id!==V.id)return'Esa jaula está ocupada.';return await guardar(()=>db.doc('cerdas/'+V.id).update({jaulaG:String(j)}),'Cerda en la jaula '+j)&&atras()},
  async pcEntra(d){const a=AV(),k=V.corral,n=N(d.get('n'));if(!(n>0))return'Escriba cuántos entraron.';const c=corral(k,a);
   return await guardar(async()=>{await setCorral(a,k,{n:(+c.n||0)+n,desde:+c.n>0?c.desde||hoy():hoy()});await db.collection('eventos').add({tipo:'entraPC',area:a,corral:k,n,de:T(d,'de'),fecha:hoy(),...marca()})},n+' animales al corral '+k)&&atras()},
@@ -989,6 +1003,9 @@ const H={
   return await guardar(async()=>{await setCorral(a,k,{n:(+c.n||0)-1});await db.collection('eventos').add({tipo:'muertePC',area:a,corral:k,n:1,causa:ca,foto,fecha:hoy(),...marca()})},'Muerte guardada')&&atras()},
  async venta(d){const k=V.corral,c=corral(k,'cb'),n=N(d.get('n')),p=N(d.get('peso')),pr=N(d.get('precio'));if(!(n>0))return'Escriba cuántos se vendieron.';if(n>(+c.n||0))return'En el corral solo hay '+(+c.n||0)+'.';if(!(p>0))return'Escriba el peso total.';
   return await guardar(async()=>{await setCorral('cb',k,{n:(+c.n||0)-n,...((+c.n||0)-n?{}:{desde:''})});await db.collection('eventos').add({tipo:'ventaCB',area:'cb',corral:k,n,peso:p,precioKg:pr,total:Math.round(p*pr),comprador:T(d,'comprador'),fecha:hoy(),...marca()})},'Venta guardada')&&atras()},
+ async pedido(d){const al=V.x==='alimento',L=al?S.alis:S.meds,items=L.filter(x=>N(d.get('q_'+x.id))>0).map(x=>({nombre:x.nombre,cantidad:N(d.get('q_'+x.id)),unidad:al?'bultos':'frascos'}));
+  if(T(d,'otro'))items.push({nombre:T(d,'otro'),cantidad:'',unidad:''});if(!items.length&&!T(d,'nota'))return'Escriba qué hace falta.';
+  return await guardar(()=>db.collection('pedidos').add({tipo:al?'alimento':'medicina',items,nota:T(d,'nota'),estado:'pendiente',fecha:hoy(),...marca()}),'Pedido enviado')&&atras()},
  async medicar(d){const m=V.x,medId=d.get('medId'),para=d.get('para')||'cerda',cant=N(d.get('cantidad')),mot=d.get('motivo')==='Otro'?T(d,'otro')||'Otro':d.get('motivo');
   if(!medId)return'Escoja el medicamento.';if(!(cant>0))return'Escriba la cantidad que gastó.';if(!mot)return'Escoja el motivo.';
   const o={medId,tipo:'aplicacion',modulo:m,para,cantidad:cant,motivo:mot,nota:mot,animales:1,fecha:hoy(),...marca()};if(V.id)o.cerdaId=V.id;
@@ -1046,7 +1063,7 @@ render();
  try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
  if(!db){dbOk=false;clearTimeout(timer);estadoTxt();return}
  dbOk=true;try{assets=await window.claude.use('assets')}catch(e){assets=null}const fail=()=>{slow=true;estadoTxt()};
- const C={cerdas:'cerdas',eventos:'eventos',ciclos:'ciclos',lechones:'lechones',consumo:'consumoDia',meds:'medicamentos',movMed:'movMed',alis:'alimentos',movAli:'movAli'};
+ const C={pedidos:'pedidos',cerdas:'cerdas',eventos:'eventos',ciclos:'ciclos',lechones:'lechones',consumo:'consumoDia',meds:'medicamentos',movMed:'movMed',alis:'alimentos',movAli:'movAli'};
  for(const [k,p] of Object.entries(C))db.collection(p).onSnapshot(s=>{S[k]=s.docs.map(x=>({...x.data(),id:x.id}));if(!s.metadata.fromCache)loaded.add(k);if(loaded.size>=NSUB)clearTimeout(timer);refresh()},fail);
  db.doc('config/general').onSnapshot(s=>{if(s.exists)S.cfg={...DEF,...s.data()};if(!s.metadata.fromCache){loaded.add('cfg');cfgReady=true}if(loaded.size>=NSUB)clearTimeout(timer);
   if(V.k==='quien'&&!yo&&!document.activeElement?.matches('input,textarea'))render();refresh()},fail);
