@@ -99,6 +99,18 @@ drop policy if exists fotos_subir on storage.objects;
 create policy fotos_leer on storage.objects for select to authenticated using (bucket_id = 'fotos' and public.es_miembro());
 create policy fotos_subir on storage.objects for insert to authenticated with check (bucket_id = 'fotos' and public.es_miembro());
 
+-- Permisos de acceso a la API (solo usuarios con sesión; las reglas de arriba deciden qué ve cada uno)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+grant select, insert, update, delete on public.miembros to authenticated;
+grant execute on function public.doc_merge(text,text,jsonb) to authenticated;
+grant execute on function public.es_miembro() to authenticated;
+grant execute on function public.es_admin() to authenticated;
+grant execute on function public.jsonb_merge_deep(jsonb,jsonb) to authenticated;
+grant execute on function public.es_bodega(text,jsonb) to authenticated;
+revoke all on public.docs from anon;
+revoke all on public.miembros from anon;
+
 -- Administrador inicial
-insert into public.miembros(email,nombre,rol) values ('__ADMIN_EMAIL__','__ADMIN_NOMBRE__','admin')
+insert into public.miembros(email,nombre,rol) values ('carlosapereirah@hotmail.com','Carlos','admin')
   on conflict (email) do update set rol = 'admin';

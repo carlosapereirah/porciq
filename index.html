@@ -135,10 +135,10 @@ form:has([name=para][value=cerda]:checked) .if-cerda,form:has([name=para][value=
   <p id="lmsg" role="status" aria-live="polite"></p>
  </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
 {
-const SB_URL='__SB_URL__',SB_KEY='__SB_KEY__';
+const SB_URL='https://kmkkgfovmvjapedqhgid.supabase.co',SB_KEY='sb_publishable_m5gfg0tzxuW400sTr9537w_ES-FcUor';
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 window.AV_SB=sb;
 const $l=s=>document.getElementById(s),L=$l('login'),msg=(t,k='')=>{const m=$l('lmsg');m.textContent=t;m.className=k};
