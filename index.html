@@ -20,7 +20,19 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--pk2);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.ajg.regg{grid-template-columns:repeat(3,minmax(0,1fr))!important}.regb{text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;font:inherit;color:inherit}.regb b{font-size:15px}.regb{padding:8px 6px!important;min-width:0}.regb small{font-size:13px;opacity:.75;font-weight:700}.medinfo{background:#eef6ff;color:#1d3d5c;border-radius:12px;padding:8px 12px;font-weight:700;margin:6px 0}</style>
+.ajg.regg{grid-template-columns:repeat(3,minmax(0,1fr))!important}.regb{text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;font:inherit;color:inherit}.regb b{font-size:15px}.regb{padding:8px 6px!important;min-width:0}.regb small{font-size:13px;opacity:.75;font-weight:700}.medinfo{background:#eef6ff;color:#1d3d5c;border-radius:12px;padding:8px 12px;font-weight:700;margin:6px 0}.compact label.f{font-size:16px;margin:12px 0 4px}
+.compact .opts{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.compact .opt span{min-height:40px;padding:5px 8px;font-size:15px;border-radius:10px;border-width:1.5px;line-height:1.2}
+.compact .opt span small{font-size:12px;font-weight:600;opacity:.8}
+.compact input[name=medId]~span{align-items:flex-start;text-align:left}
+.compact .opts:has(input[name=medId]){grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.compact .step{grid-template-columns:44px minmax(0,1fr) 44px!important;gap:6px}.compact .step button{min-height:42px!important;font-size:22px!important;border-radius:10px!important;border-width:1.5px!important}.compact .step input{font-size:19px!important;min-height:42px!important;padding:4px 8px!important}
+.compact input[type=text],.compact select,.compact textarea{min-height:42px!important;font-size:16px!important;padding:6px 10px!important}
+.compact input[name=medId]~span{justify-content:flex-start}.compact .opt span br{display:none}.compact .opt span small{display:block}
+.compact .btn{min-height:52px}
+.compact .hint,.compact .auto{font-size:14px;margin:2px 0}
+.mods-s{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mods-s .tile{min-height:64px!important;padding:10px 12px!important;font-size:17px}.mods-s .tile svg{width:30px;height:30px}
+</style>
 </head>
 <body>
 <style>
@@ -608,7 +620,7 @@ VIEWS.pedidos=()=>{const P=[...S.pedidos].sort((a,b)=>(b.ts||0)-(a.ts||0)),pend=
  <div class="two"><button class="btn p" type="button" data-go="f" data-k="pedido" data-x="alimento" style="margin-top:0">Pedir alimento</button><button class="btn s" type="button" data-go="f" data-k="pedido" data-x="medicina" style="margin-top:0">Pedir medicina</button></div>
  <h3 class="sub">Pendientes</h3>${pend.length?`<ul class="hist">${pend.map(li).join('')}</ul>`:'<p class="muted" style="font-weight:700">No hay pedidos pendientes.</p>'}
  ${hech.length?`<h3 class="sub">Ya atendidos</h3><ul class="hist">${hech.map(li).join('')}</ul>`:''}`};
-VIEWS.medMenu=()=>`${back}<h2 class="ttl">Aplicar medicamento</h2><p style="font-weight:700">¿En qué área está el animal?</p><div class="mods">
+VIEWS.medMenu=()=>`${back}<h2 class="ttl">Aplicar medicamento</h2><p style="font-weight:700">¿En qué área está el animal?</p><div class="mods mods-s">
  <button class="tile" type="button" data-go="medMod" data-x="gestacion"><span>Gestación<small>${gestList().length} cerdas</small></span>${IC.pig}</button>
  <button class="tile" type="button" data-go="medMod" data-x="maternidad"><span>Maternidad<small>${matList().length} cerdas con sus lechones</small></span>${IC.pig}</button>
  <button class="tile" type="button" data-go="medArea" data-area="pc"><span>Pre-ceba<small>${nC('pc')} corrales · ${totA('pc')} animales</small></span>${IC.jer}</button>
@@ -889,7 +901,7 @@ F.pedido=()=>{const al=V.x==='alimento',L=al?S.alis:S.meds;return `<h2 class="tt
  <p class="auto">La fecha, la hora y su nombre se guardan solos.</p>${fin('Enviar pedido')}</form>`};
 F.medicar=()=>{const m=V.x,c=V.id?cerda(V.id):null,ci=c?cicloAb(c.id):null,sl=ci?saldo(ci):null;
  if(!S.meds.length)return `<h2 class="ttl">Aplicar medicamento</h2><div class="empty">Todavía no hay medicamentos en la bodega.</div>${esAdmin()?`<button class="btn p" type="button" data-go="comprar">Cargar compra de medicamento</button>`:`<button class="btn p" type="button" data-go="pedidos">Hacer pedido de medicina</button>`}`;
- return `<h2 class="ttl">${c?'Cerda #'+esc(c.numero):V.corral?'Corral '+esc(V.corral):MODS[m]}</h2><p class="muted" style="font-weight:800;margin-top:-6px">${MODS[m]}${ci?.ingreso?.n?' · Jaula '+esc(ci.ingreso.n):''}${sl!=null?' · '+sl+' lechones':''}</p><form data-f="medicar">
+ return `<h2 class="ttl">${c?'Cerda #'+esc(c.numero):V.corral?'Corral '+esc(V.corral):MODS[m]}</h2><p class="muted" style="font-weight:800;margin-top:-6px">${MODS[m]}${ci?.ingreso?.n?' · Jaula '+esc(ci.ingreso.n):''}${sl!=null?' · '+sl+' lechones':''}</p><form class="compact" data-f="medicar">
  ${m==='maternidad'&&c&&ci?.parto?.fecha?`<label class="f">¿A quién se le puso?</label>${opts('para',[['cerda','A la cerda'],['lechones','A los lechones'],['lechon','A un lechón']],'cerda')}<div class="if if-n"><label class="f">¿A cuántos lechones?</label>${stepper('animales',sl??'')}</div>`
   :c?'<input type="hidden" name="para" value="cerda">':`<input type="hidden" name="para" value="grupo"><label class="f">¿A cuántos animales?</label>${stepper('animales',V.corral?corral(V.corral,AV()).n||'':'')}${V.corral?'':txt('lote','Corral o lote (opcional)')}`}
  <label class="f">Medicamento aplicado</label>${opts('medId',S.meds.map(x=>[x.id,esc(x.nombre)+(x.tipo?' · '+esc(x.tipo):'')+(x.desc?'<br><small style="font-weight:600">'+esc(x.desc)+'</small>':'')+'<br><small>quedan '+esc(fMed(x,stockMed(x.id)))+'</small>']),'')}
@@ -900,7 +912,7 @@ VIEWS.f={form:1,h:()=>(V.k==='quien'?'':back)+(F[V.k]?F[V.k]():'')};
 
 /* ---------- medicamentos y alimento ---------- */
 VIEWS.aplicar={form:1,h:()=>{if(!S.meds.length)return `${back}<h2 class="ttl">Aplicar medicamento</h2><div class="empty">Todavía no hay medicamentos en la bodega.</div>${esAdmin()?`<button class="btn p" type="button" data-go="comprar">Cargar compra de medicamento</button>`:`<button class="btn p" type="button" data-go="pedidos">Hacer pedido de medicina</button>`}`;
- const pr=V.para||(V.id?'cerda':'');return `${back}<h2 class="ttl">Aplicar medicamento</h2><form data-f="aplicar">
+ const pr=V.para||(V.id?'cerda':'');return `${back}<h2 class="ttl">Aplicar medicamento</h2><form class="compact" data-f="aplicar">
 <label class="f">1. ¿Qué medicamento?</label><select name="medId"><option value="">— Escoge el medicamento —</option>${S.meds.map(m=>`<option value="${esc(m.id)}">${esc(m.nombre)}${m.tipo?' · '+esc(m.tipo):''} (quedan ${fN(stockMed(m.id))} ${esc(m.unidad)})</option>`).join('')}</select><p class="medinfo" id="medinfo" hidden></p>
 <label class="f">2. ¿A quién se le puso?</label>${opts('para',[['cerda','Una cerda'],['lechon','Un lechón'],['lechones','Varios lechones'],['cerdas','Varias cerdas'],['otro','Otros animales']],pr)}
 <div class="if if-cerda"><label class="f">¿Cuál cerda?</label>${selCerda('cerdaId',V.id||'')}</div>
