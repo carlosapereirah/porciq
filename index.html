@@ -17,7 +17,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--pk2);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+.ajg.regg{grid-template-columns:repeat(3,minmax(0,1fr))!important}.regb{text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;font:inherit;color:inherit}.regb b{font-size:15px}.regb{padding:8px 6px!important;min-width:0}.regb small{font-size:13px;opacity:.75;font-weight:700}</style>
 </head>
 <body>
 <style>
@@ -461,7 +461,7 @@ const img=(id,cls='thumb')=>id?`<a data-foto="${esc(id)}" target="_blank" rel="n
 const txt=(name,lab,val='',ph='')=>`<label class="f">${lab}</label><input type="text" name="${name}" value="${esc(val)}" placeholder="${esc(ph)}" autocomplete="off">`;
 const opts=(name,list,sel)=>`<div class="opts">${list.map(([v,t])=>`<label class="opt"><input type="radio" name="${name}" value="${esc(v)}" ${v===sel?'checked':''}><span>${t}</span></label>`).join('')}</div>`;
 const selCerda=(name='cerdaId',sel='',vacio='— Escoge la cerda —',filtro=()=>true)=>`<select name="${name}"><option value="">${vacio}</option>${activas().filter(filtro).map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>Cerda #${esc(c.numero)}${c.nombre?' · '+esc(c.nombre):''}</option>`).join('')}</select>`;
-const SOLO_ADMIN=['bodegaMenu','bodega','aliBodega','comprar','aliCompra','aliConsumo','med','acceso'],SOLO_ADMIN_F=['medEditar','aliEditar','ajustes','claveNueva'];
+const SOLO_ADMIN=['bodegaMenu','bodega','aliBodega','comprar','aliCompra','aliConsumo','med','acceso','catAli','catMed'],SOLO_ADMIN_F=['medEditar','aliEditar','ajustes','aliNuevo','medNuevo','claveNueva'];
 const fin=(t='Guardar')=>`<p class="err" id="err"></p><button class="btn p" type="submit">${t}</button>`;
 const kv=L=>`<div class="kv">${L.map(([a,b])=>`<div><span>${a}</span><b>${esc(b??'—')}</b></div>`).join('')}</div>`;
 const B=(k,t,x='',cls='mini',extra='')=>`<button class="${cls}" type="button" data-go="f" data-k="${k}" data-x="${esc(x)}" ${extra}>${t}</button>`;
@@ -819,7 +819,12 @@ F.cerdaEditar=()=>{const c=C0();return `<h2 class="ttl">Corregir ${tit(c)}</h2><
  <label class="f">Notas</label><textarea name="notas">${esc(c?.notas||'')}</textarea>${fin('Guardar cambios')}
  ${esAdmin()?`<button class="btn warn" type="button" data-go="f" data-k="bajaC">Dar de baja (murió, vendida…)</button>`:''}</form>`};
 F.ajustes=()=>{const g=S.cfg,it=(n,l,v)=>`<div class="aji"><label for="aj_${n}">${l}</label>${stepper(n,v).replace('name="'+n+'"','name="'+n+'" id="aj_'+n+'"')}</div>`;
- return `<h2 class="ttl">Ajustes</h2><form data-f="ajustes">
+ return `<h2 class="ttl">Ajustes</h2>
+ <h3 class="ajh" style="margin-top:0">Registrar</h3><div class="ajg regg">
+ <button class="aji regb" type="button" data-go="f" data-k="cerdaNueva"><b>+ Cerda nueva</b><small>que entra a la granja</small></button>
+ <button class="aji regb" type="button" data-go="catAli"><b>Alimentos</b><small>${S.alis.length} creados</small></button>
+ <button class="aji regb" type="button" data-go="catMed"><b>Medicinas</b><small>${S.meds.length} creados</small></button></div>
+ <form data-f="ajustes">
  <div class="aji" style="display:flex;gap:10px;align-items:center"><label for="aj_granja" style="min-height:0;margin:0">Granja</label><input type="text" id="aj_granja" name="granja" value="${esc(g.granja||'')}" style="min-height:40px;font-size:17px;padding:6px 10px"></div>
  <h3 class="ajh">Instalaciones</h3><div class="ajg" style="grid-template-columns:repeat(4,minmax(0,1fr))">${it('jaulas','Jaulas maternidad',g.jaulas||8)}${it('jaulasG','Jaulas gestación',g.jaulasG||30)}${it('corralesN','Corrales pre-ceba',g.corralesN||4)}${it('cebaN','Corrales ceba',g.cebaN||2)}</div>
  <h3 class="ajh">Gestación</h3><div class="ajg">${it('r1a','1er recelo desde (día)',g.r1a||18)}${it('r1b','1er recelo hasta (día)',g.r1b||23)}${it('r2a','2do recelo desde (día)',g.r2a||30)}${it('r2b','2do recelo hasta (día)',g.r2b||33)}${it('diasGestacion','Días de gestación',g.diasGestacion)}</div>
@@ -877,6 +882,18 @@ VIEWS.aplicar={form:1,h:()=>{if(!S.meds.length)return `${back}<h2 class="ttl">Ap
 ${fecha('fecha','4. ¿Qué día?')}
 ${txt('nota','Nota (opcional)','','Ej: diarrea, hierro, vacuna')}
 ${fin('Guardar aplicación')}</form>`}};
+VIEWS.catAli=()=>`${back}<h2 class="ttl">Alimentos</h2><p class="hint">Aquí se crean los alimentos. Lo que llega se carga en Bodega.</p>${B('aliNuevo','+ Crear alimento nuevo','','btn p','style="margin-top:0"')}
+<div style="margin-top:14px">${S.alis.length?S.alis.map(a=>`<div class="card"><div class="row"><b style="font-size:20px">${esc(a.nombre)}</b><span style="font-weight:900">${esc(fKg(stockAli(a.id),a))}</span></div><div class="muted" style="font-weight:700">Bulto de ${fN(kgB(a))} kg${a.minimoKg?' · avisar con '+fN(a.minimoKg/kgB(a))+' bultos':''}</div><button class="mini" type="button" data-go="f" data-k="aliEditar" data-x="${esc(a.id)}">Cambiar datos</button></div>`).join(''):'<div class="empty">Todavía no hay alimentos.</div>'}</div>`;
+VIEWS.catMed=()=>`${back}<h2 class="ttl">Medicamentos</h2><p class="hint">Aquí se crean los medicamentos. Lo que llega se carga en Bodega.</p>${B('medNuevo','+ Crear medicamento nuevo','','btn p','style="margin-top:0"')}
+<div style="margin-top:14px">${S.meds.length?[...S.meds].sort((a,b)=>String(a.nombre).localeCompare(b.nombre)).map(m=>`<div class="card"><div class="row"><b style="font-size:20px">${esc(m.nombre)}</b><span style="font-weight:900">${fN(stockMed(m.id))} ${esc(m.unidad)}</span></div><div class="muted" style="font-weight:700">${m.contenido?'Frasco de '+fN(m.contenido)+' '+esc(m.unidad):'En '+esc(m.unidad)}${m.minimo?' · avisar con '+fN(m.minimo)+' '+esc(m.unidad):''}</div><button class="mini" type="button" data-go="f" data-k="medEditar" data-id="${esc(m.id)}">Cambiar datos</button></div>`).join(''):'<div class="empty">Todavía no hay medicamentos.</div>'}</div>`;
+F.aliNuevo=()=>`<h2 class="ttl">Crear alimento</h2><form data-f="aliNuevo">${txt('nombre','Nombre del alimento','','Ej: Gestación, Lactancia, Preiniciador')}
+<label class="f">¿Cuántos kilos trae cada bulto?</label>${stepper('kgBulto',40)}
+<label class="f">Avisar cuando queden (bultos)</label>${stepper('minimo','')}${fin('Crear')}</form>`;
+F.medNuevo=()=>`<h2 class="ttl">Crear medicamento</h2><form data-f="medNuevo">${txt('nombre','Nombre del medicamento')}
+<label class="f">¿En qué se mide?</label>${opts('unidad',UNIDADES.map(u=>[u,u]),'ml')}
+<label class="f">¿Cuánto trae cada frasco?</label><p class="hint">En la misma medida. Ej: 100 si es un frasco de 100 ml</p>${stepper('contenido','',10)}
+<label class="f">Dosis usual por animal (opcional)</label>${stepper('dosis','',0.5)}
+<label class="f">Avisar cuando queden</label><p class="hint">Con esta cantidad o menos el sistema avisa que hace falta</p>${stepper('minimo','')}${fin('Crear')}</form>`;
 VIEWS.bodega=()=>`${back}<h2 class="ttl">Medicamentos en bodega</h2>
 <button class="btn p" type="button" data-go="comprar" style="margin-top:0">Llegó medicamento (cargar compra)</button>
 <div style="margin-top:16px">${S.meds.length?[...S.meds].sort((a,b)=>String(a.nombre).localeCompare(b.nombre)).map(m=>{const s=stockMed(m.id),min=+m.minimo||0,low=s<=min,ref=Math.max(min*3,s,1);
@@ -889,11 +906,8 @@ VIEWS.med=()=>{const m=med(V.id);if(!m)return back;const L=S.movMed.filter(x=>x.
 <div class="two"><button class="btn" type="button" data-go="comprar" data-id="${esc(m.id)}">Cargar compra</button><button class="btn" type="button" data-go="f" data-k="medEditar" data-id="${esc(m.id)}">Cambiar aviso / nombre</button></div>
 <h3 class="sub">Movimientos</h3>${L.length?`<ul class="hist">${L.map(x=>`<li><div><b>${esc(x.ts?fhora(x.ts):fdia(x.fecha))}</b> — ${x.tipo==='compra'?`Compra: +${fN(x.cantidad)} ${esc(m.unidad)}${x.frascos?' ('+fN(x.frascos)+' × '+fN(x.contenido)+')':''}${x.costo?' · '+fPeso(x.costo):''}${x.proveedor?' · '+esc(x.proveedor):''}`:`Aplicado: ${fN(x.cantidad)} ${esc(m.unidad)} → ${esc(paraTxt(x))}`}</div><small>${x.por?'Por '+esc(x.por):''}</small></li>`).join('')}</ul>`:'<div class="empty">Sin movimientos.</div>'}`};
 const UNIDADES=['ml','dosis','gramos','tabletas','frascos','sobres'];
-VIEWS.comprar={form:1,h:()=>`${back}<h2 class="ttl">Cargar compra de medicamento</h2><form data-f="comprar">
-<label class="f">¿Qué medicamento llegó?</label><select name="medId">${S.meds.length?'<option value="">— Escoge —</option>':''}${S.meds.map(m=>`<option value="${esc(m.id)}" ${m.id===V.id?'selected':''}>${esc(m.nombre)} (${esc(m.unidad)})</option>`).join('')}<option value="nuevo" ${S.meds.length?'':'selected'}>+ Es un medicamento nuevo</option></select>
-<div class="if if-nuevo">${txt('nombre','Nombre del medicamento')}
-<label class="f">¿En qué se mide?</label>${opts('unidad',UNIDADES.map(u=>[u,u]),'ml')}
-<label class="f">Avisar cuando queden</label><p class="hint">Con esta cantidad o menos el sistema avisa que hace falta</p>${stepper('minimo','')}</div>
+VIEWS.comprar={form:1,h:()=>!S.meds.length?`${back}<div class="empty">Todavía no hay medicamentos creados.</div><button class="btn p" type="button" data-go="catMed">Crear medicamento</button>`:`${back}<h2 class="ttl">Cargar compra de medicamento</h2><form data-f="comprar">
+<label class="f">¿Qué medicamento llegó?</label><select name="medId">${S.meds.length?'<option value="">— Escoge —</option>':''}${S.meds.map(m=>`<option value="${esc(m.id)}" ${m.id===V.id?'selected':''}>${esc(m.nombre)} (${esc(m.unidad)})</option>`).join('')}</select><p class="hint">¿No está en la lista? Créelo primero en Ajustes → Medicamentos.</p>
 <label class="f">¿Cuántos frascos llegaron?</label>${stepper('frascos','',1)}
 <label class="f">¿Cuánto trae cada frasco?</label><p class="hint">En ml, dosis o la medida del medicamento</p>${stepper('contenido',med(V.id)?.contenido||'',10)}
 <div class="calc" id="totmed"></div>
@@ -908,16 +922,13 @@ VIEWS.aliBodega=()=>{const cur=comp();
  return `<div class="card"><div class="row"><b style="font-size:21px">${esc(a.nombre)}</b><span style="font-size:22px;font-weight:900;${low?'color:var(--red)':''}">${esc(fKg(s,a))}</span></div>
 <div class="muted" style="font-weight:700;font-size:16px;margin-top:4px">${fN(s)} kg · bulto de ${fN(kgB(a))} kg · ${u>0?'se gastan '+esc(fKg(u,a))+' al día · alcanza para '+d+' días':'sin consumo diario'}${low?' · <b style="color:var(--red)">Hace falta comprar</b>':''}</div>
 ${L.length?`<ul class="hist" style="margin-top:6px">${L.map(x=>`<li style="padding:8px 0"><b>${esc(x.ts?fhora(x.ts):fdia(x.f))}</b> — ${esc(x.t)}<br><small>${x.auto?'Registrado por el encargado':x.p?'Por '+esc(x.p):''}</small></li>`).join('')}</ul>`:''}
-<button class="mini" type="button" data-go="f" data-k="aliEditar" data-x="${esc(a.id)}">Cambiar datos</button></div>`}).join(''):'<div class="empty">No hay alimentos. Toque “Llegó alimento” para crear el primero.</div>'}</div>`};
+<button class="mini" type="button" data-go="f" data-k="aliEditar" data-x="${esc(a.id)}">Cambiar datos</button></div>`}).join(''):'<div class="empty">No hay alimentos. Créelos en Ajustes → Alimentos.</div>'}</div>`};
 const selAli=n=>`<select name="aliId">${S.alis.length?'<option value="">— Escoge —</option>':''}${S.alis.map(a=>`<option value="${esc(a.id)}">${esc(a.nombre)} (quedan ${esc(fKg(stockAli(a.id),a))})</option>`).join('')}${n?`<option value="nuevo" ${S.alis.length?'':'selected'}>+ Es un alimento nuevo</option>`:''}</select>`;
 VIEWS.aliConsumo={form:1,h:()=>S.alis.length?`${back}<h2 class="ttl">Gasto extra de alimento</h2><p style="font-weight:700">Solo lo que se gastó aparte de la ración diaria (por ejemplo lechones u otros animales).</p><form data-f="aliConsumo">
 <label class="f">¿Cuál alimento?</label>${selAli(false)}<label class="f">¿Cuántos kilos?</label>${stepper('kg','',1)}
 ${txt('lote','¿Para qué animales?','','Ej: lechones, corral 2')}${fecha()}${fin()}</form>`:`${back}<div class="empty">Primero cargue una compra de alimento.</div><button class="btn p" type="button" data-go="aliCompra">Llegó alimento</button>`};
-VIEWS.aliCompra={form:1,h:()=>`${back}<h2 class="ttl">Llegó alimento</h2><form data-f="aliCompra">
-<label class="f">¿Cuál alimento?</label>${selAli(true)}
-<div class="if if-nuevo">${txt('nombre','Nombre del alimento','','Ej: Gestación, Lactancia, Preiniciador')}
-<label class="f">¿Cuántos kilos trae cada bulto?</label>${stepper('kgBulto',40)}
-<label class="f">Avisar cuando queden (bultos)</label>${stepper('minimo','')}</div>
+VIEWS.aliCompra={form:1,h:()=>!S.alis.length?`${back}<div class="empty">Todavía no hay alimentos creados.</div><button class="btn p" type="button" data-go="catAli">Crear alimento</button>`:`${back}<h2 class="ttl">Llegó alimento</h2><form data-f="aliCompra">
+<label class="f">¿Cuál alimento?</label>${selAli(false)}<p class="hint">¿No está en la lista? Créelo primero en Ajustes → Alimentos.</p>
 <label class="f">¿Cuántos bultos llegaron?</label>${stepper('bultos','',1)}
 <label class="f">Precio total (opcional)</label><input type="number" inputmode="numeric" name="costo" placeholder="$">
 ${txt('proveedor','Proveedor (opcional)')}${fecha()}${fin()}</form>`};
@@ -1155,6 +1166,10 @@ const H={
   if(medId==='nuevo'&&!T(d,'nombre'))return'Escriba el nombre del medicamento.';
   return await guardar(async()=>{if(medId==='nuevo'){const r=await db.collection('medicamentos').add({nombre:T(d,'nombre'),unidad:d.get('unidad')||'ml',minimo:N(d.get('minimo')),contenido:co,...marca()});medId=r.id}else if(+med(medId)?.contenido!==co)await db.doc('medicamentos/'+medId).update({contenido:co});
    await db.collection('movMed').add({medId,tipo:'compra',cantidad:cant,frascos:fr,contenido:co,costo:N(d.get('costo')),proveedor:T(d,'proveedor'),fecha:d.get('fecha')||hoy(),...marca()})})&&atras()},
+ async aliNuevo(d){const n=T(d,'nombre');if(!n)return'Escriba el nombre del alimento.';if(S.alis.some(a=>String(a.nombre).toLowerCase()===n.toLowerCase()))return'Ya existe un alimento con ese nombre.';const kb=N(d.get('kgBulto'))||40;
+  return await guardar(()=>db.collection('alimentos').add({nombre:n,unidad:'bultos',kgBulto:kb,minimoKg:N(d.get('minimo'))*kb,...marca()}),'Alimento creado')&&atras()},
+ async medNuevo(d){const n=T(d,'nombre');if(!n)return'Escriba el nombre del medicamento.';if(S.meds.some(m=>String(m.nombre).toLowerCase()===n.toLowerCase()))return'Ya existe un medicamento con ese nombre.';
+  return await guardar(()=>db.collection('medicamentos').add({nombre:n,unidad:d.get('unidad')||'ml',contenido:N(d.get('contenido')),dosis:N(d.get('dosis')),minimo:N(d.get('minimo')),...marca()}),'Medicamento creado')&&atras()},
  async medEditar(d){const n=T(d,'nombre');if(!n)return'Escriba el nombre.';return await guardar(()=>db.doc('medicamentos/'+V.id).update({nombre:n,minimo:N(d.get('minimo')),contenido:N(d.get('contenido')),dosis:N(d.get('dosis'))}))&&atras()},
  async aliConsumo(d){const id=d.get('aliId'),c=N(d.get('kg'));if(!id)return'Escoja el alimento.';if(!(c>0))return'Escriba cuántos kilos.';
   return await guardar(()=>db.collection('movAli').add({aliId:id,tipo:'consumo',kg:c,lote:T(d,'lote'),fecha:d.get('fecha')||hoy(),...marca()}))&&atras()},
