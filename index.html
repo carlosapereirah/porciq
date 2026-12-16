@@ -37,6 +37,14 @@ button{cursor:pointer}
 .lk{background:none;border:0;padding:0;font:inherit;font-weight:900;text-decoration:underline;color:inherit;cursor:pointer}
 .vetban{background:#e6f0ff;color:#1d3d5c;border-radius:12px;padding:8px 12px;font-weight:800;margin:4px 0 8px}
 body.vet #app button:not([data-go]):not([data-back]):not([data-salir]):not([data-filtro]):not([data-dia]),body.vet #app [data-go="f"]:not([data-k="miClave"]),body.vet #app [data-go="medMenu"],body.vet #app [data-go="comprar"],body.vet #app [data-go="aliCompra"],body.vet #app [data-go="aliConsumo"],body.vet #app [data-go="semen"],body.vet #app .del{display:none!important}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.lbox{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card)}.lbox h4{margin:0;font-size:17px}.lbox .hint{font-size:13px;margin:2px 0 8px}
+.lrows{display:grid;gap:4px;margin-bottom:8px}.lrow{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;background:var(--bg);font-weight:800;font-size:15px}.lrow em{font-style:normal;font-weight:700;font-size:13px;opacity:.75}
+.lchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.lchip{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 10px;border-radius:20px;background:var(--pk);font-weight:800;font-size:14px}
+.lx{border:0;background:rgba(0,0,0,.08);width:26px;height:26px;border-radius:50%;font-size:12px;cursor:pointer;line-height:1;padding:0}
+.ladd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.lbox .ladd:has([data-lday]){grid-template-columns:minmax(0,1fr) 64px auto}.ladd input{min-height:38px!important;font-size:15px!important;padding:4px 10px!important}.ladd .mini{margin:0;min-height:38px}
+.lvac{margin:0;font-weight:700;opacity:.6;font-size:14px}
+.ajg.regg:has(> :nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))!important}
 </style>
 </head>
 <body>
@@ -615,7 +623,7 @@ VIEWS.cuenta=()=>{const me=window.AV_ME||{};return `${back}<h2 class="ttl">Mi cu
  <button class="btn warn" type="button" data-salir>Salir de esta cuenta</button>`};
 VIEWS.acceso={form:1,h:()=>`${back}<h2 class="ttl">Personas con acceso</h2><p style="font-weight:700">Solo estas personas pueden entrar. Para que alguien entre: agréguelo aquí con su cédula y dígale que entre a la página y toque “Es mi primera vez: crear mi clave”.</p>
  <form data-f="miembro" class="sec"><h3>Agregar persona</h3>${txt('nombre','Nombre')}<label class="f">Cédula</label><input type="text" name="cedula" inputmode="numeric" autocomplete="off" placeholder="Solo números">
- <label class="f">Permiso</label>${opts('rol',[['encargado','Encargado'],['veterinario','Veterinario (solo ver)'],['admin','Administrador']],'encargado')}<p class="hint" style="margin-top:8px">El encargado hace todo lo de la granja pero no entra a bodega ni a ajustes; puede hacer pedidos.</p>${fin('Dar acceso')}</form>
+ <label class="f">Permiso</label>${opts('rol',[['encargado','Encargado'],['veterinario','Veterinario (solo ver)'],['admin','Administrador']],'encargado')}<p class="hint" style="margin-top:8px"><b>Encargado:</b> registra todo lo de la granja y hace pedidos; no entra a bodega ni a ajustes.<br><b>Veterinario:</b> ve todo (bitácora del día, cerdas, salas, medicamentos) pero no puede cambiar nada.<br><b>Administrador:</b> todo, incluida bodega, ajustes y personas.</p>${fin('Dar acceso')}</form>
  <div id="mlist" class="sec"><h3>Con acceso</h3><p class="muted" style="font-weight:700">Cargando…</p></div>`};
 async function cargarMiembros(){const el=document.getElementById('mlist');if(!el)return;const {data,error}=await window.AV_SB.from('miembros').select('email,nombre,rol,cedula').order('nombre');
  if(error){el.innerHTML='<h3>Con acceso</h3><p class="err">No se pudo cargar.</p>';return}
@@ -870,16 +878,28 @@ F.ajustes=()=>{const g=S.cfg,it=(n,l,v)=>`<div class="aji"><label for="aj_${n}">
  <h3 class="ajh" style="margin-top:0">Registrar</h3><div class="ajg regg">
  <button class="aji regb" type="button" data-go="f" data-k="cerdaNueva"><b>+ Cerda nueva</b><small>que entra a la granja</small></button>
  <button class="aji regb" type="button" data-go="catAli"><b>Alimentos</b><small>${S.alis.length} creados</small></button>
- <button class="aji regb" type="button" data-go="catMed"><b>Medicinas</b><small>${S.meds.length} creados</small></button></div>
+ <button class="aji regb" type="button" data-go="catMed"><b>Medicinas</b><small>${S.meds.length} creados</small></button>
+ <button class="aji regb" type="button" data-go="acceso"><b>Personas</b><small>perfiles y claves</small></button></div>
  <form data-f="ajustes">
  <div class="aji" style="display:flex;gap:10px;align-items:center"><label for="aj_granja" style="min-height:0;margin:0">Granja</label><input type="text" id="aj_granja" name="granja" value="${esc(g.granja||'')}" style="min-height:40px;font-size:17px;padding:6px 10px"></div>
  <h3 class="ajh">Instalaciones</h3><div class="ajg" style="grid-template-columns:repeat(4,minmax(0,1fr))">${it('jaulas','Jaulas maternidad',g.jaulas||8)}${it('jaulasG','Jaulas gestación',g.jaulasG||30)}${it('corralesN','Corrales pre-ceba',g.corralesN||4)}${it('cebaN','Corrales ceba',g.cebaN||2)}</div>
  <h3 class="ajh">Gestación</h3><div class="ajg">${it('r1a','1er recelo desde (día)',g.r1a||18)}${it('r1b','1er recelo hasta (día)',g.r1b||23)}${it('r2a','2do recelo desde (día)',g.r2a||30)}${it('r2b','2do recelo hasta (día)',g.r2b||33)}${it('diasGestacion','Días de gestación',g.diasGestacion)}</div>
  <h3 class="ajh">Antes del parto</h3><div class="ajg">${it('diasAntes','Pasar a jaula (días antes)',g.diasAntes||10)}${it('diasLact','Lactancia antes del parto (días)',g.diasLact||5)}</div>
  <h3 class="ajh">Maternidad y destete</h3><div class="ajg">${it('diasDestete','Días al destete',g.diasDestete)}${it('celoMin','Celo desde (día)',g.celoMin||5)}${it('celoMax','Celo hasta (día)',g.celoMax||8)}${it('diasSemen','Pedir semen (días antes)',g.diasSemen||2)}${it('diasVentaPC','Vender lechones (días)',g.diasVentaPC||15)}</div>
- <div class="two" style="gap:10px;margin-top:6px"><div><label class="f" style="font-size:16px">Plan sanitario</label><p class="hint" style="font-size:14px">Una vacuna por renglón: nombre, coma, días después de la monta. Ej: Parvovirus, 84</p><textarea name="sanidad" rows="4">${esc(plan().map(p=>p.nombre+(p.dia!=null?', '+p.dia:'')).join('\n'))}</textarea></div>
- <div><label class="f" style="font-size:16px">Machos o pajillas</label><p class="hint" style="font-size:14px">Uno por renglón. Salen como opciones al inseminar</p><textarea name="machos" rows="4">${esc(machos().join('\n'))}</textarea></div>
- <div><label class="f" style="font-size:16px">Trabajadores</label><p class="hint" style="font-size:14px">Un nombre por renglón</p><textarea name="trabajadores" rows="4">${esc((g.trabajadores||[]).join('\n'))}</textarea></div></div>${fin()}</form>`};
+ <h3 class="ajh">Listas</h3><div class="lgrid">
+ <section class="lbox"><h4>Plan sanitario</h4><p class="hint">Vacunas y día después de la monta en que tocan</p>
+  <textarea name="sanidad" hidden>${esc(plan().map(p=>p.nombre+(p.dia!=null?', '+p.dia:'')).join('\n'))}</textarea>
+  <div class="lrows" data-lst="sanidad">${plan().map(p=>`<div class="lrow" data-v="${esc(p.nombre+(p.dia!=null?', '+p.dia:''))}"><span>${esc(p.nombre)}</span><em>${p.dia!=null?'Día '+esc(p.dia):'—'}</em><button type="button" class="lx" data-ldel aria-label="Quitar">✕</button></div>`).join('')||'<p class="lvac">Sin vacunas.</p>'}</div>
+  <div class="ladd"><input type="text" data-lin="sanidad" placeholder="Vacuna"><input type="number" data-lday="sanidad" placeholder="Día" min="0" inputmode="numeric"><button type="button" class="mini" data-ladd="sanidad">Agregar</button></div></section>
+ <section class="lbox"><h4>Machos o pajillas</h4><p class="hint">Salen como opciones al inseminar</p>
+  <textarea name="machos" hidden>${esc(machos().join('\n'))}</textarea>
+  <div class="lchips" data-lst="machos">${machos().map(m=>`<span class="lchip" data-v="${esc(m)}">${esc(m)}<button type="button" class="lx" data-ldel aria-label="Quitar">✕</button></span>`).join('')}</div>
+  <div class="ladd"><input type="text" data-lin="machos" placeholder="Nuevo macho o pajilla"><button type="button" class="mini" data-ladd="machos">Agregar</button></div></section>
+ <section class="lbox"><h4>Trabajadores</h4><p class="hint">Nombres que salen en «¿Quién eres?»</p>
+  <textarea name="trabajadores" hidden>${esc((g.trabajadores||[]).join('\n'))}</textarea>
+  <div class="lchips" data-lst="trabajadores">${(g.trabajadores||[]).map(m=>`<span class="lchip" data-v="${esc(m)}">${esc(m)}<button type="button" class="lx" data-ldel aria-label="Quitar">✕</button></span>`).join('')}</div>
+  <div class="ladd"><input type="text" data-lin="trabajadores" placeholder="Nombre"><button type="button" class="mini" data-ladd="trabajadores">Agregar</button></div></section>
+ </div>${fin()}</form>`};
 F.quien=()=>`<h2 class="ttl">¿Quién está usando el celular?</h2><p style="font-weight:700">Así queda guardado quién hizo cada registro.</p><form data-f="quien">
  ${(S.cfg.trabajadores||[]).length?opts('nombre',S.cfg.trabajadores.map(t=>[t,esc(t)]),yo):''}
  <label class="f">${(S.cfg.trabajadores||[]).length?'O escriba su nombre':'Escriba su nombre'}</label><input type="text" name="otro" autocomplete="off">${fin('Listo')}</form>`;
@@ -1052,6 +1072,16 @@ app.addEventListener('click',e=>{const dz=e.target.closest('[data-dia]');if(dz){
  if(!esVet())return;const b=e.target.closest('button,label.opt,input,select,textarea,a');if(!b)return;
  const ok=b.matches('[data-back],[data-salir],[data-filtro],[data-dia],#dia,#mes,a')||(b.dataset.go&&(b.dataset.go!=='f'||b.dataset.k==='miClave'))||b.closest('form[data-f=miClave]');
  if(!ok){e.preventDefault();e.stopImmediatePropagation();toast('Su perfil es solo para ver.',true)}},true);
+function lstSync(box){const k=box.dataset.lst,ta=box.closest('form').querySelector('textarea[name='+k+']');ta.value=[...box.querySelectorAll('[data-v]')].map(x=>x.dataset.v).join('\n')}
+app.addEventListener('click',e=>{const t=e.target,del=t.closest('[data-ldel]');
+ if(del){const box=del.closest('[data-lst]');del.closest('[data-v]').remove();if(!box.querySelector('[data-v]')&&box.classList.contains('lrows'))box.innerHTML='<p class="lvac">Sin vacunas.</p>';lstSync(box);return}
+ const ad=t.closest('[data-ladd]');if(!ad)return;const k=ad.dataset.ladd,sec=ad.closest('.lbox'),inp=sec.querySelector('[data-lin]'),dy=sec.querySelector('[data-lday]'),box=sec.querySelector('[data-lst]');
+ const v=inp.value.trim();if(!v){inp.focus();return}if([...box.querySelectorAll('[data-v]')].some(x=>x.dataset.v.split(',')[0].trim().toLowerCase()===v.toLowerCase())){toast('Ya está en la lista.',true);return}
+ const el=document.createElement(k==='sanidad'?'div':'span');
+ if(k==='sanidad'){const n=dy.value.trim();el.className='lrow';el.dataset.v=v+(n!==''?', '+n:'');el.innerHTML='<span></span><em></em><button type="button" class="lx" data-ldel aria-label="Quitar">✕</button>';el.children[0].textContent=v;el.children[1].textContent=n!==''?'Día '+n:'—';box.querySelector('.lvac')?.remove();dy.value=''}
+ else{el.className='lchip';el.dataset.v=v;el.innerHTML='<b></b><button type="button" class="lx" data-ldel aria-label="Quitar">✕</button>';el.firstChild.replaceWith(document.createTextNode(v))}
+ box.appendChild(el);inp.value='';inp.focus();lstSync(box)},true);
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-lin],[data-lday]')){e.preventDefault();e.target.closest('.lbox').querySelector('[data-ladd]').click()}});
 app.addEventListener('toggle',e=>{const d=e.target;if(d.classList?.contains('avg'))d.open?AV_OPEN.add(d.dataset.g):AV_OPEN.delete(d.dataset.g)},true);
 app.addEventListener('click',async e=>{const t=e.target;
  const s=t.closest('[data-d]');if(s){const i=s.parentElement.querySelector('input');i.value=Math.max(0,Number(((+i.value||0)+ +s.dataset.d).toFixed(2)));i.dispatchEvent(new Event('input',{bubbles:true}));return}
