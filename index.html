@@ -458,7 +458,8 @@ const fedBox=(m,who)=>{const L=comidaHoy(m,who),E=porDar(m,who);if(L.length){con
 const fkg=(attr,kg,lbl)=>`<div class="fk">${lbl?`<small>${lbl}</small>`:''}<button type="button" ${attr} data-r="-0.5" aria-label="Menos">&minus;</button><b>${kg}</b><button type="button" ${attr} data-r="0.5" aria-label="Más">+</button></div>`;
 const fsel=(attr,sel)=>`<select class="fsel" ${attr} aria-label="Alimento">${sel?'':'<option value="">Alimento…</option>'}${S.alis.map(a=>`<option value="${esc(a.id)}" ${a.id===sel?'selected':''}>${esc(a.nombre)}</option>`).join('')}</select>`;
 const racBase=e=>{const b=S.cfg.raciones?.[e];return b&&b.kg!=null&&b.kg!==''?+b.kg||0:(e==='gestacion'?2:0)};
-const repiteCelo=c=>{if(estadoDe(c)!=='vacia')return false;const L=ciclosDe(c.id),u=L[L.length-1];return !!(u&&u.fallido&&!u.abierto&&(u.fallido.fecha||'')>=(lastDestete(c.id)||''))};
+const repiteCelo=c=>{if(estadoDe(c)!=='vacia')return false;const L=ciclosDe(c.id),ld=lastDestete(c.id)||'',np=(+c.partos||0)+1;
+ return L.some(x=>!x.parto?.fecha&&(+x.numParto===np||(x.ts&&new Date(x.ts).toLocaleDateString('en-CA')>=ld))&&(x.fallido||x.vacia||x.checks?.r1?.r==='rep'||x.checks?.r2?.r==='rep'))};
 const recDest=c=>estadoDe(c)==='vacia'&&!!lastDestete(c.id)&&!repiteCelo(c);
 const fcG=(c,cls='',tag='')=>{const r=racionDe(c),cp=cercaParto(c),l=c.rac?.lact;return `<div class="fc ${cls||(cp!=null?'fp':'')}" data-q="${esc(String(c.numero).toLowerCase())}"><div class="fh"><b>#${esc(c.numero)}</b>${tag?`<span class="ftag">${tag}</span>`:''}</div>${fsel(`data-asel="${esc(c.id)}"`,r.aliId||defAli('gestacion'))}${fkg(`data-ak="${esc(c.id)}"`,r.kg?fN(r.kg)+' kg':'—')}${cp!=null?fkg(`data-al="${esc(c.id)}"`,l&&+l.kg>0?fN(l.kg)+' kg':'No','Lact.'):''}${fedBox('gestacion',c.id)}</div>`};
 const darBtn=(m,who,txt)=>`<button class="btn p" type="button" data-dar="${esc(who)}" data-m="${esc(m)}" style="min-height:52px;margin-top:8px">${txt}</button>`;
