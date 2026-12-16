@@ -53,6 +53,7 @@ body.vet #app button:not([data-go]):not([data-back]):not([data-salir]):not([data
 .fdar{min-height:40px;border:0;border-radius:10px;background:var(--pk2);color:#fff;font-weight:900;font-size:15px;cursor:pointer}.fdar:disabled{background:#ddd;color:#777}
 .fdone{font-weight:900;font-size:14px;color:var(--ok);display:flex;flex-wrap:wrap;align-items:center;gap:4px;justify-content:space-between}.fundo{border:0;background:none;text-decoration:underline;font-size:12px;font-weight:700;color:var(--soft);cursor:pointer;padding:2px}
 .ubic{background:#fff4d6;border:1.5px solid #f0d58a;border-radius:14px;padding:10px 12px;margin:10px 0}
+.fbase{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px 10px;margin-top:10px;font-weight:900}
 </style>
 </head>
 <body>
@@ -399,7 +400,7 @@ const fallidos=(cid,np)=>S.ciclos.filter(x=>x.cerdaId===cid&&!x.abierto&&x.falli
 const confirmada=ci=>ci?.checks?.r2?.r==='ok';
 const CC=[['S','Servicio',0],['d30','30 días',30],['d60','60 días',60],['d90','90 días',90],['P','Parto',null],['D','Destete',null]];
 const DEF={diasVentaPC:15,celoMin:5,celoMax:8,diasSemen:2,corralesN:4,cebaN:2,jaulas:8,jaulasG:30,r1a:18,r1b:23,r2a:30,r2b:33,diasAntes:10,diasGestacion:114,diasDestete:21,trabajadores:[],granja:'Agrovictoria',sanidad:[]};
-const S={pedidos:[],comida:[],cerdas:[],eventos:[],ciclos:[],lechones:[],consumo:[],meds:[],movMed:[],alis:[],movAli:[],cfg:{...DEF}};
+const S={pedidos:[],comida:[],cerdas:[],eventos:[],ciclos:[],lechones:[],consumo:[],meds:[],movMed:[],alis:[],alisT:[],medsT:[],movAli:[],cfg:{...DEF}};
 const NSUB=12,loaded=new Set();
 let db=null,assets=null,cfgReady=false,dbOk=null,slow=false;
 let yo='';try{yo=localStorage.getItem('av_trab')||''}catch(e){}
@@ -415,8 +416,8 @@ aj:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" 
 
 /* ---------- cálculos ---------- */
 const cerda=id=>S.cerdas.find(c=>c.id===id);
-const med=id=>S.meds.find(m=>m.id===id);
-const ali=id=>S.alis.find(a=>a.id===id);
+const med=id=>(S.medsT.length?S.medsT:S.meds).find(m=>m.id===id);
+const ali=id=>(S.alisT.length?S.alisT:S.alis).find(a=>a.id===id);
 const ciclo=id=>S.ciclos.find(c=>c.id===id);
 const cicloAb=cid=>S.ciclos.find(c=>c.cerdaId===cid&&c.abierto);
 const ciclosDe=cid=>S.ciclos.filter(c=>c.cerdaId===cid).sort((a,b)=>(+a.numParto||0)-(+b.numParto||0)||(a.ts||0)-(b.ts||0));
@@ -436,7 +437,7 @@ const comidaHoy=(m,who)=>itemsC(comidaDe(hoy(),m)).filter(i=>i.c===who).sort((a,
 const comidaKg=(id,desde='')=>S.comida.filter(d=>String(d.fecha||'')>=desde).reduce((s,d)=>s+itemsC(d).filter(i=>i.aliId===id).reduce((a,i)=>a+ +i.kg,0),0);
 const stockAli=id=>S.movAli.filter(m=>m.aliId===id).reduce((s,m)=>s+(m.tipo==='compra'?kgMov(m):-kgMov(m)),0)-autoKg(id)-comidaKg(id);
 const fKg=(kg,a)=>{const b=kgB(a),sg=kg<0?'-':'',k=Math.abs(kg),n=Math.floor(k/b+1e-9),r=Math.round((k-n*b)*10)/10;return sg+(n?n+(n===1?' bulto':' bultos'):'')+(n&&r?' + ':'')+(r||!n?fN(r)+' kg':'')};
-const usoDiario=id=>{const d=addD(hoy(),-7);const k=comidaKg(id,d)+S.movAli.filter(m=>m.aliId===id&&m.tipo==='consumo'&&m.fecha>=d).reduce((s,m)=>s+kgMov(m),0);const f0=S.comida.map(x=>x.fecha).filter(Boolean).sort()[0],n=f0?Math.min(7,Math.max(1,dif(f0,hoy())+1)):7;return k>0?k/n:(comp().porAli[id]||0)};
+const usoDiario=id=>0;const usoDiarioViejo=id=>{const d=addD(hoy(),-7);const k=comidaKg(id,d)+S.movAli.filter(m=>m.aliId===id&&m.tipo==='consumo'&&m.fecha>=d).reduce((s,m)=>s+kgMov(m),0);const f0=S.comida.map(x=>x.fecha).filter(Boolean).sort()[0],n=f0?Math.min(7,Math.max(1,dif(f0,hoy())+1)):7;return k>0?k/n:(comp().porAli[id]||0)};
 const fMed=(m,s)=>{let t=fN(s)+' '+m.unidad;const c=+m.contenido;if(c>0&&s>0){const n=Math.floor(s/c+1e-9),r=Math.round((s-n*c)*100)/100;t+=' ('+(n?n+(n===1?' frasco lleno':' frascos llenos'):'')+(n&&r?' + ':'')+(r?fN(r)+' '+m.unidad+' del abierto':'')+')'}return t};
 const activas=()=>S.cerdas.filter(c=>c.activa!==false).sort((a,b)=>String(a.numero).localeCompare(String(b.numero),'es',{numeric:true}));
 function estadoDe(c){const ci=cicloAb(c.id);if(!ci)return c.estado==='vacia'||!c.estado?'vacia':c.estado;
@@ -447,13 +448,17 @@ function PN(ci){const p=ci?.parto||{},L=lechDe(ci?.id);if(!L.length)return{NV:+p
  const v=L.filter(l=>l.estado==='vivo');return{NV:v.length,NM:L.filter(l=>l.estado==='muerto').length,Mo:L.filter(l=>l.estado==='momia').length,peso:Math.round(v.reduce((s,l)=>s+(+l.peso||0),0)*100)/100,NT:L.length,M:v.filter(l=>l.sexo==='M').length,H:v.filter(l=>l.sexo==='H').length}}
 const ETAPAS={gestacion:'Gestación',maternidad:'Maternidad'};
 const etapa=c=>{const ci=cicloAb(c.id);return estadoDe(c)==='lactando'||(ci?.ingreso?.fecha&&!ci.destete)?'maternidad':'gestacion'};
-function racionDe(c){const e=etapa(c),r=c.rac?.[e],b=S.cfg.raciones?.[e]||{};if(r&&+r.kg)return{e,aliId:r.aliId||b.aliId||defAli(e),kg:+r.kg,esp:true};if(c.racion&&c.racion.etapa===e)return{e,aliId:c.racion.aliId||b.aliId,kg:+c.racion.kg||0,esp:true};return{e,aliId:b.aliId,kg:+b.kg||0,esp:false}}
+function racionDe(c){const e=etapa(c),r=c.rac?.[e],b=S.cfg.raciones?.[e]||{};if(r&&+r.kg)return{e,aliId:r.aliId||b.aliId||defAli(e),kg:+r.kg,esp:true};if(c.racion&&c.racion.etapa===e)return{e,aliId:c.racion.aliId||b.aliId,kg:+c.racion.kg||0,esp:true};return{e,aliId:b.aliId,kg:b.kg!=null&&b.kg!==''?+b.kg||0:(e==='gestacion'?2:0),esp:false}}
 const logHoy=(m,who)=>{const L=comidaHoy(m,who);return L.length?`<div style="margin-top:8px;font-weight:800;font-size:15px;color:var(--ok)">Hoy se le dio: ${L.map((i,k)=>esc(fN(i.kg)+' kg '+(ali(i.aliId)?.nombre||''))+' · '+esc(hhmm(i.ts))+(k===L.length-1?` <button class="del" type="button" data-undo="${esc(m)}" data-eid="${esc(i.eid)}" style="min-height:36px;padding:2px 10px">Deshacer</button>`:'')).join('<br>')}</div>`:`<div style="margin-top:8px;font-weight:800;font-size:15px;color:var(--soft)">Hoy no se le ha dado</div>`};
 const fedBox=(m,who)=>{const L=comidaHoy(m,who),E=porDar(m,who);if(L.length){const u=L[L.length-1];return `<div class="fdone">✓ ${esc(L.map(i=>fN(i.kg)+' kg').join(' + '))} · ${esc(hhmm(u.ts))}<button class="fundo" type="button" data-undo="${esc(m)}" data-eid="${esc(u.eid)}">Deshacer</button></div>`}
  return `<button class="fdar" type="button" data-dar="${esc(who)}" data-m="${esc(m)}" ${E.length?'':'disabled'}>${E.length?'Dar '+esc(E.map(e=>fN(e.kg)).join('+'))+' kg':'Sin ración'}</button>`};
 const fkg=(attr,kg,lbl)=>`<div class="fk">${lbl?`<small>${lbl}</small>`:''}<button type="button" ${attr} data-r="-0.5" aria-label="Menos">&minus;</button><b>${kg}</b><button type="button" ${attr} data-r="0.5" aria-label="Más">+</button></div>`;
+const fsel=(attr,sel)=>`<select class="fsel" ${attr} aria-label="Alimento">${sel?'':'<option value="">Alimento…</option>'}${S.alis.map(a=>`<option value="${esc(a.id)}" ${a.id===sel?'selected':''}>${esc(a.nombre)}</option>`).join('')}</select>`;
+const racBase=e=>{const b=S.cfg.raciones?.[e];return b&&b.kg!=null&&b.kg!==''?+b.kg||0:(e==='gestacion'?2:0)};
+const recDest=c=>estadoDe(c)==='vacia'&&!!lastDestete(c.id);
+const fcG=c=>{const r=racionDe(c),cp=cercaParto(c),l=c.rac?.lact;return `<div class="fc ${cp!=null?'fp':''}" data-q="${esc(String(c.numero).toLowerCase())}"><div class="fh"><b>#${esc(c.numero)}</b></div>${fsel(`data-asel="${esc(c.id)}"`,r.aliId||defAli('gestacion'))}${fkg(`data-ak="${esc(c.id)}"`,r.kg?fN(r.kg)+' kg':'—')}${cp!=null?fkg(`data-al="${esc(c.id)}"`,l&&+l.kg>0?fN(l.kg)+' kg':'No','Lact.'):''}${fedBox('gestacion',c.id)}</div>`};
 const darBtn=(m,who,txt)=>`<button class="btn p" type="button" data-dar="${esc(who)}" data-m="${esc(m)}" style="min-height:52px;margin-top:8px">${txt}</button>`;
-function porDar(m,who){if(String(who).startsWith('v_')){const r=vrac(who);return +r.kg>0?[{c:who,aliId:r.aliId||defAli('gestacion'),kg:+r.kg}]:[]}if(m==='gestacion'||m==='maternidad'){const c=cerda(who),r=racionDe(c),E=[];if(r.kg>0)E.push({c:who,aliId:(m==='gestacion'?defAli('gestacion'):r.aliId)||defAli(m),kg:r.kg});const l=c.rac?.lact;if(m==='gestacion'&&cercaParto(c)!=null&&l&&+l.kg>0)E.push({c:who,aliId:l.aliId||defAli('maternidad'),kg:+l.kg});return E.filter(e=>e.aliId)}
+function porDar(m,who){if(String(who).startsWith('v_')){const r=vrac(who);return +r.kg>0?[{c:who,aliId:r.aliId||defAli('gestacion'),kg:+r.kg}]:[]}if(m==='gestacion'||m==='maternidad'){const c=cerda(who),r=racionDe(c),E=[];if(r.kg>0)E.push({c:who,aliId:r.aliId||defAli(m),kg:r.kg});const l=c.rac?.lact;if(m==='gestacion'&&cercaParto(c)!=null&&l&&+l.kg>0)E.push({c:who,aliId:l.aliId||defAli('maternidad'),kg:+l.kg});return E.filter(e=>e.aliId)}
  const a=m==='preceba'?'pc':'cb',k=who.split('_')[1],g=corral(k,a);return g.aliId&&+g.n>0&&+g.kg>0?[{c:who,aliId:g.aliId,kg:Math.round(g.n*g.kg*100)/100,n:+g.n}]:[]}
 const txtDar=E=>E.length?'Dar ahora: '+E.map(e=>fN(e.kg)+' kg '+(ali(e.aliId)?.nombre||'')).join(' + '):'Ponga los kilos para poder dar';
 async function dar(m,E){const id=hoy()+'_'+m,obj={};for(const e of E)obj['e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)]={...e,ts:Date.now(),por:yo};
@@ -672,14 +677,15 @@ VIEWS.aliMod=()=>{const m=V.x;if(!S.alis.length)return `${back}<h2 class="ttl">A
   return `${back}<h2 class="ttl">Alimento · Gestación</h2>${todasBtn('gestacion')}<p style="font-weight:700">Ajuste los kilos y toque Dar. Las que paren en ${diasLact()} días o menos tienen también lactancia (Lact.).</p>
   <p class="auto" style="background:var(--card);color:var(--ink)">Ración puesta por día: ${Object.keys(tot).length?Object.entries(tot).map(([id,kg])=>esc(ali(id)?.nombre)+' '+fN(kg)+' kg').join(' · '):'nada'}</p>
   <input type="text" id="buscar" inputmode="numeric" placeholder="Buscar número" autocomplete="off" aria-label="Buscar número" style="margin-top:12px">
-  <div id="lista" class="fgrid">${verracos().map(n=>{const w=vSlug(n),r=vrac(w);return `<div class="fc fv" data-q="${esc(n.toLowerCase())}"><div class="fh"><b>${esc(n)}</b><small>Verraco</small></div>${fkg(`data-vk="${esc(w)}"`,+r.kg>0?fN(r.kg)+' kg':'—')}${fedBox('gestacion',w)}</div>`}).join('')}${L.length?L.map(c=>{const r=racionDe(c),cp=cercaParto(c),l=c.rac?.lact;return `<div class="fc ${cp!=null?'fp':''}" data-q="${esc(String(c.numero).toLowerCase())}"><div class="fh"><b>#${esc(c.numero)}</b><small>${cp!=null?(cp>0?'Pare en '+cp+' d':cp===0?'Pare hoy':'Atrasada '+(-cp)+' d'):esc(estG(c).t)}</small></div>
-  ${fkg(`data-ak="${esc(c.id)}"`,r.kg?fN(r.kg)+' kg':'—')}${cp!=null?fkg(`data-al="${esc(c.id)}"`,l&&+l.kg>0?fN(l.kg)+' kg':'No','Lact.'):''}${fedBox('gestacion',c.id)}</div>`}).join(''):''}</div>${L.length||verracos().length?'':'<div class="empty">No hay cerdas en gestación.</div>'}`}
+  <div class="fbase"><span>Ración base por cerda</span>${fkg('data-rbase="gestacion"',fN(racBase('gestacion'))+' kg')}</div><p class="hint" style="margin:4px 0 0">Las que no tengan otra cantidad puesta comen la ración base.</p>
+  <div id="lista">${(()=>{const des=L.filter(recDest),res=L.filter(c=>!recDest(c));return `<div class="fgrid">${verracos().map(n=>{const w=vSlug(n),r=vrac(w);return `<div class="fc fv" data-q="${esc(n.toLowerCase())}"><div class="fh"><b>${esc(n)}</b><small>Verraco</small></div>${fsel(`data-vsel="${esc(w)}"`,r.aliId||defAli('gestacion'))}${fkg(`data-vk="${esc(w)}"`,+r.kg>0?fN(r.kg)+' kg':'—')}${fedBox('gestacion',w)}</div>`}).join('')}${res.map(c=>fcG(c)).join('')}</div>
+  ${des.length?`<h3 class="sub" style="margin-top:18px">Recién destetadas <span class="cnt2">${des.length}</span></h3><p class="hint" style="margin:0">Esperando celo. Puede darles otro alimento.</p><div class="fgrid">${des.map(c=>fcG(c)).join('')}</div>`:''}${L.length||verracos().length?'':'<div class="empty">No hay cerdas en gestación.</div>'}`})()}</div>`}
  const L=m==='gestacion'?gestList():matList(),tot={};for(const c of L){const r=racionDe(c);if(r.aliId&&r.kg)tot[r.aliId]=(tot[r.aliId]||0)+r.kg}
  return `${back}<h2 class="ttl">Alimento · ${MODS[m]}</h2>${todasBtn(m)}<p style="font-weight:700">Escoja el alimento, ajuste los kilos y toque Dar.</p>
  <p class="auto" style="background:var(--card);color:var(--ink)">Ración puesta por día: ${Object.keys(tot).length?Object.entries(tot).map(([id,kg])=>esc(ali(id)?.nombre)+' '+fN(kg)+' kg').join(' · '):'nada'}</p>
  <input type="text" id="buscar" inputmode="numeric" placeholder="Buscar número" autocomplete="off" aria-label="Buscar número" style="margin-top:12px">
- <div id="lista" class="fgrid">${L.length?L.map(c=>{const r=racionDe(c),s=m==='maternidad'?subMat(c):estG(c).t;return `<div class="fc" data-q="${esc(String(c.numero).toLowerCase())}"><div class="fh"><b>#${esc(c.numero)}</b><small>${esc(s)}</small></div>
- <select class="fsel" data-asel="${esc(c.id)}" aria-label="Alimento">${r.kg?'':'<option value="">Alimento…</option>'}${S.alis.map(a=>`<option value="${esc(a.id)}" ${a.id===r.aliId&&r.kg?'selected':''}>${esc(a.nombre)}</option>`).join('')}</select>
+ <div id="lista" class="fgrid">${L.length?L.map(c=>{const r=racionDe(c),s=m==='maternidad'?subMat(c):estG(c).t;return `<div class="fc" data-q="${esc(String(c.numero).toLowerCase())}"><div class="fh"><b>#${esc(c.numero)}</b></div>
+ ${fsel(`data-asel="${esc(c.id)}"`,r.kg?r.aliId:'')}
  ${fkg(`data-ak="${esc(c.id)}"`,r.kg?fN(r.kg)+' kg':'—')}${fedBox(m,c.id)}</div>`}).join(''):'<div class="empty">No hay cerdas aquí.</div>'}</div>`};
 VIEWS.bodegaMenu=()=>`${back}<h2 class="ttl">Bodega</h2><div class="mods"><button class="tile" type="button" data-go="pedidos"><span>Pedidos<small>${S.pedidos.filter(p=>p.estado!=='atendido').length} pendientes</small></span>${IC.caja}</button><button class="tile" type="button" data-go="bodega"><span>Medicamentos<small>compras y existencias</small></span>${IC.jer}</button><button class="tile" type="button" data-go="aliBodega"><span>Alimento<small>bultos que llegan y existencias</small></span>${IC.saco}</button></div>`;
 const proximas=()=>activas().filter(c=>{const ci=cicloAb(c.id),fm=fMonta(ci);return ci&&fm&&!ci.parto&&!ci.ingreso?.n&&!ci.vacia&&confirmada(ci)&&dif(hoy(),addD(fm,S.cfg.diasGestacion))<=(+S.cfg.diasAntes||10)}).sort((a,b)=>String(fMonta(cicloAb(a.id))).localeCompare(fMonta(cicloAb(b.id))));
@@ -865,7 +871,7 @@ F.raciones=()=>{const R=S.cfg.raciones||{};if(!S.alis.length)return '<div class=
  <label class="f">Kilos por cerda al día</label>${stepper('kg_'+e,R[e]?.kg??'',0.1)}</div>`).join('')}${fin()}</form>`};
 F.aliEditar=()=>{const a=ali(V.x);return `<h2 class="ttl">Cambiar ${esc(a?.nombre)}</h2><form data-f="aliEditar">${txt('nombre','Nombre',a?.nombre)}
  <label class="f">Kilos que trae cada bulto</label>${stepper('kgBulto',kgB(a))}
- <label class="f">Avisar cuando queden (bultos)</label>${stepper('minimo',a?Math.round(minKg(a)/kgB(a)*10)/10:'')}${fin()}</form>`};
+ <label class="f">Avisar cuando queden (bultos)</label>${stepper('minimo',a?Math.round(minKg(a)/kgB(a)*10)/10:'')}${fin()}</form><div class="sec"><h3>Habilitar o borrar</h3><p class="hint">${a?.activo===false?'Está deshabilitado: no sale en las listas ni en los avisos.':'Si lo deshabilita deja de salir en las listas y en los avisos de que se acabó. Lo registrado no se pierde.'}</p><div class="two"><button class="btn s" type="button" data-activo="ali">${a?.activo===false?'Habilitar':'Deshabilitar'}</button><button class="btn warn" type="button" data-borrarcat="ali">Borrar</button></div></div>`};
 F.traspaso=()=>`<h2 class="ttl">Traspaso de lechones · ${tit(C0())}</h2><form data-f="traspaso">
  <label class="f">¿Qué pasó?</label>${opts('tipo',[['dio','Esta cerda DIO lechones'],['recibio','Esta cerda RECIBIÓ lechones']],'dio')}
  <label class="f">¿Con cuál hembra?</label>${selCerda('otra','','— Escoge la hembra —',c=>c.id!==V.id&&estadoDe(c)==='lactando')}
@@ -895,7 +901,7 @@ F.ajustes=()=>{const g=S.cfg,it=(n,l,v)=>`<div class="aji"><label for="aj_${n}">
  return `<h2 class="ttl">Ajustes</h2>
  <h3 class="ajh" style="margin-top:0">Registrar</h3><div class="ajg regg">
  <button class="aji regb" type="button" data-go="f" data-k="cerdaNueva"><b>+ Cerda nueva</b><small>que entra a la granja</small></button>
- <button class="aji regb" type="button" data-go="catAli"><b>Alimentos</b><small>${S.alis.length} creados</small></button>
+ <button class="aji regb" type="button" data-go="catAli"><b>Alimentos</b><small>${S.alis.length} activos</small></button>
  <button class="aji regb" type="button" data-go="catMed"><b>Medicinas</b><small>${S.meds.length} creados</small></button>
  <button class="aji regb" type="button" data-go="acceso"><b>Personas</b><small>perfiles y claves</small></button></div>
  <form data-f="ajustes">
@@ -925,7 +931,7 @@ F.ajustes=()=>{const g=S.cfg,it=(n,l,v)=>`<div class="aji"><label for="aj_${n}">
 F.quien=()=>`<h2 class="ttl">¿Quién está usando el celular?</h2><p style="font-weight:700">Así queda guardado quién hizo cada registro.</p><form data-f="quien">
  ${(S.cfg.trabajadores||[]).length?opts('nombre',S.cfg.trabajadores.map(t=>[t,esc(t)]),yo):''}
  <label class="f">${(S.cfg.trabajadores||[]).length?'O escriba su nombre':'Escriba su nombre'}</label><input type="text" name="otro" autocomplete="off">${fin('Listo')}</form>`;
-F.medEditar=()=>{const m=med(V.id);return `<h2 class="ttl">Cambiar ${esc(m?.nombre)}</h2><form data-f="medEditar">${txt('nombre','Nombre',m?.nombre)}<label class="f">¿Qué tipo es?</label>${opts('tipo',TIPOS_MED.map(t=>[t,t]),m?.tipo||'')}<label class="f">¿Para qué sirve? (breve)</label><textarea name="desc" rows="2">${esc(m?.desc||'')}</textarea><label class="f">¿Cuánto trae cada frasco? (${esc(m?.unidad)})</label>${stepper('contenido',m?.contenido||'',10)}<label class="f">Dosis usual por animal (${esc(m?.unidad)})</label><p class="hint">Se llena sola al aplicar. Se puede cambiar.</p>${stepper('dosis',m?.dosis||'',0.5)}<label class="f">Avisar cuando queden (${esc(m?.unidad)})</label>${stepper('minimo',m?.minimo||0)}${fin()}</form>`};
+F.medEditar=()=>{const m=med(V.id);return `<h2 class="ttl">Cambiar ${esc(m?.nombre)}</h2><form data-f="medEditar">${txt('nombre','Nombre',m?.nombre)}<label class="f">¿Qué tipo es?</label>${opts('tipo',TIPOS_MED.map(t=>[t,t]),m?.tipo||'')}<label class="f">¿Para qué sirve? (breve)</label><textarea name="desc" rows="2">${esc(m?.desc||'')}</textarea><label class="f">¿Cuánto trae cada frasco? (${esc(m?.unidad)})</label>${stepper('contenido',m?.contenido||'',10)}<label class="f">Dosis usual por animal (${esc(m?.unidad)})</label><p class="hint">Se llena sola al aplicar. Se puede cambiar.</p>${stepper('dosis',m?.dosis||'',0.5)}<label class="f">Avisar cuando queden (${esc(m?.unidad)})</label>${stepper('minimo',m?.minimo||0)}${fin()}</form><div class="sec"><h3>Habilitar o borrar</h3><p class="hint">${m?.activo===false?'Está deshabilitado: no sale en las listas ni en los avisos.':'Si lo deshabilita deja de salir en las listas y en los avisos de que se acabó. Lo registrado no se pierde.'}</p><div class="two"><button class="btn s" type="button" data-activo="med">${m?.activo===false?'Habilitar':'Deshabilitar'}</button><button class="btn warn" type="button" data-borrarcat="med">Borrar</button></div></div>`};
 F.asignarG=()=>{const L=gestList().filter(c=>!c.jaulaG||enJaulaG(c.jaulaG)!==c||+c.jaulaG>nJG());
  return `<h2 class="ttl">Jaula ${esc(V.x)} de gestación</h2>${L.length?`<p style="font-weight:700">Cerdas que no tienen jaula. Toque la que va aquí.</p>${L.map(c=>`<button class="btn p" type="button" data-meterg="${esc(c.id)}" style="min-height:70px"><span>Cerda #${esc(c.numero)}<br><small style="font-weight:700">${esc(estG(c).t)}</small></span></button>`).join('')}`:'<div class="empty">Todas las cerdas de gestación ya tienen jaula.</div>'}
  <button class="btn s" type="button" data-go="f" data-k="cerdaNueva" data-x="${esc(V.x)}">+ Meter una cerda nueva aquí</button>`};
@@ -972,9 +978,9 @@ ${fecha('fecha','4. ¿Qué día?')}
 ${txt('nota','Nota (opcional)','','Ej: diarrea, hierro, vacuna')}
 ${fin('Guardar aplicación')}</form>`}};
 VIEWS.catAli=()=>`${back}<h2 class="ttl">Alimentos</h2><p class="hint">Aquí se crean los alimentos. Lo que llega se carga en Bodega.</p>${B('aliNuevo','+ Crear alimento nuevo','','btn p','style="margin-top:0"')}
-<div style="margin-top:14px">${S.alis.length?S.alis.map(a=>`<div class="card"><div class="row"><b style="font-size:20px">${esc(a.nombre)}</b><span style="font-weight:900">${esc(fKg(stockAli(a.id),a))}</span></div><div class="muted" style="font-weight:700">Bulto de ${fN(kgB(a))} kg${a.minimoKg?' · avisar con '+fN(a.minimoKg/kgB(a))+' bultos':''}</div><button class="mini" type="button" data-go="f" data-k="aliEditar" data-x="${esc(a.id)}">Cambiar datos</button></div>`).join(''):'<div class="empty">Todavía no hay alimentos.</div>'}</div>`;
+<div style="margin-top:14px">${(S.alisT.length?S.alisT:S.alis).length?(S.alisT.length?S.alisT:S.alis).map(a=>`<div class="card" ${a.activo===false?'style="opacity:.6"':''}><div class="row"><b style="font-size:20px">${esc(a.nombre)}${a.activo===false?' <span class="chip">Deshabilitado</span>':''}</b><span style="font-weight:900">${esc(fKg(stockAli(a.id),a))}</span></div><div class="muted" style="font-weight:700">Bulto de ${fN(kgB(a))} kg${a.minimoKg?' · avisar con '+fN(a.minimoKg/kgB(a))+' bultos':''}</div><button class="mini" type="button" data-go="f" data-k="aliEditar" data-x="${esc(a.id)}">Cambiar datos</button></div>`).join(''):'<div class="empty">Todavía no hay alimentos.</div>'}</div>`;
 VIEWS.catMed=()=>`${back}<h2 class="ttl">Medicamentos</h2><p class="hint">Aquí se crean los medicamentos. Lo que llega se carga en Bodega.</p>${B('medNuevo','+ Crear medicamento nuevo','','btn p','style="margin-top:0"')}
-<div style="margin-top:14px">${S.meds.length?[...S.meds].sort((a,b)=>String(a.nombre).localeCompare(b.nombre)).map(m=>`<div class="card"><div class="row"><b style="font-size:20px">${esc(m.nombre)}</b><span style="font-weight:900">${fN(stockMed(m.id))} ${esc(m.unidad)}</span></div>${medInfo(m)?`<div style="font-weight:700;margin:2px 0">${esc(medInfo(m))}</div>`:''}<div class="muted" style="font-weight:700">${m.contenido?'Frasco de '+fN(m.contenido)+' '+esc(m.unidad):'En '+esc(m.unidad)}${m.minimo?' · avisar con '+fN(m.minimo)+' '+esc(m.unidad):''}</div><button class="mini" type="button" data-go="f" data-k="medEditar" data-id="${esc(m.id)}">Cambiar datos</button></div>`).join(''):'<div class="empty">Todavía no hay medicamentos.</div>'}</div>`;
+<div style="margin-top:14px">${(S.medsT.length?S.medsT:S.meds).length?[...(S.medsT.length?S.medsT:S.meds)].sort((a,b)=>String(a.nombre).localeCompare(b.nombre)).map(m=>`<div class="card" ${m.activo===false?'style="opacity:.6"':''}><div class="row"><b style="font-size:20px">${esc(m.nombre)}${m.activo===false?' <span class="chip">Deshabilitado</span>':''}</b><span style="font-weight:900">${fN(stockMed(m.id))} ${esc(m.unidad)}</span></div>${medInfo(m)?`<div style="font-weight:700;margin:2px 0">${esc(medInfo(m))}</div>`:''}<div class="muted" style="font-weight:700">${m.contenido?'Frasco de '+fN(m.contenido)+' '+esc(m.unidad):'En '+esc(m.unidad)}${m.minimo?' · avisar con '+fN(m.minimo)+' '+esc(m.unidad):''}</div><button class="mini" type="button" data-go="f" data-k="medEditar" data-id="${esc(m.id)}">Cambiar datos</button></div>`).join(''):'<div class="empty">Todavía no hay medicamentos.</div>'}</div>`;
 F.aliNuevo=()=>`<h2 class="ttl">Crear alimento</h2><form data-f="aliNuevo">${txt('nombre','Nombre del alimento','','Ej: Gestación, Lactancia, Preiniciador')}
 <label class="f">¿Cuántos kilos trae cada bulto?</label>${stepper('kgBulto',40)}
 <label class="f">Avisar cuando queden (bultos)</label>${stepper('minimo','')}${fin('Crear')}</form>`;
@@ -1013,7 +1019,7 @@ VIEWS.aliBodega=()=>{const cur=comp();
 <div style="margin-top:16px">${S.alis.length?S.alis.map(a=>{const s=stockAli(a.id),u=usoDiario(a.id),d=u>0?Math.floor(s/u):null,low=s<=minKg(a)||(d!==null&&d<=5);
  const L=[...S.movAli.filter(x=>x.aliId===a.id).map(x=>({f:x.fecha,ts:x.ts,t:(x.tipo==='compra'?'Llegaron ':'Gasto extra ')+fKg(kgMov(x),a)+(x.lote?' · '+x.lote:''),p:x.por})),...S.consumo.filter(x=>+x.porAli?.[a.id]).map(x=>({f:x.id,ts:0,t:'Ración del día: '+fKg(x.porAli[a.id],a),p:'',auto:1})),...S.comida.map(x=>({f:x.fecha,k:itemsC(x).filter(i=>i.aliId===a.id).reduce((s,i)=>s+ +i.kg,0),m:x.mod})).filter(x=>x.k>0).map(x=>({f:x.f,ts:0,t:'Se dio en '+(MODS[x.m]||'')+': '+fKg(x.k,a),p:'',auto:1}))].sort((x,y)=>String(y.f).localeCompare(String(x.f))||(y.ts||0)-(x.ts||0)).slice(0,6);
  return `<div class="card"><div class="row"><b style="font-size:21px">${esc(a.nombre)}</b><span style="font-size:22px;font-weight:900;${low?'color:var(--red)':''}">${esc(fKg(s,a))}</span></div>
-<div class="muted" style="font-weight:700;font-size:16px;margin-top:4px">${fN(s)} kg · bulto de ${fN(kgB(a))} kg · ${u>0?'se gastan '+esc(fKg(u,a))+' al día · alcanza para '+d+' días':'sin consumo diario'}${low?' · <b style="color:var(--red)">Hace falta comprar</b>':''}</div>
+<div class="muted" style="font-weight:700;font-size:16px;margin-top:4px">${fN(s)} kg · bulto de ${fN(kgB(a))} kg · hoy se dio ${esc(fN(comidaKg(a.id,hoy())))} kg · últimos 7 días ${esc(fN(comidaKg(a.id,addD(hoy(),-6))))} kg${low?' · <b style="color:var(--red)">Hace falta comprar</b>':''}</div>
 ${L.length?`<ul class="hist" style="margin-top:6px">${L.map(x=>`<li style="padding:8px 0"><b>${esc(x.ts?fhora(x.ts):fdia(x.f))}</b> — ${esc(x.t)}<br><small>${x.auto?'Registrado por el encargado':x.p?'Por '+esc(x.p):''}</small></li>`).join('')}</ul>`:''}
 <button class="mini" type="button" data-go="f" data-k="aliEditar" data-x="${esc(a.id)}">Cambiar datos</button></div>`}).join(''):'<div class="empty">No hay alimentos. Créelos en Ajustes → Alimentos.</div>'}</div>`};
 const selAli=n=>`<select name="aliId">${S.alis.length?'<option value="">— Escoge —</option>':''}${S.alis.map(a=>`<option value="${esc(a.id)}">${esc(a.nombre)} (quedan ${esc(fKg(stockAli(a.id),a))})</option>`).join('')}${n?`<option value="nuevo" ${S.alis.length?'':'selected'}>+ Es un alimento nuevo</option>`:''}</select>`;
@@ -1120,6 +1126,15 @@ app.addEventListener('click',async e=>{const t=e.target;
   dt.disabled=true;await guardar(()=>dar(m,E),'Guardado para '+f.length);setTimeout(render,120);return}
  const ud=t.closest('[data-undo]');if(ud){if(!ud.dataset.sure){ud.dataset.sure=1;ud.textContent='¿Seguro?';return}await guardar(()=>db.doc('comida/'+hoy()+'_'+ud.dataset.undo).update({items:{[ud.dataset.eid]:null}}),'Deshecho');setTimeout(render,120);return}
  const smb=t.closest('[data-semen]');if(smb){const c=cerda(smb.dataset.semen);smb.disabled=true;await guardar(()=>db.doc('cerdas/'+c.id).update({semen:postDestete(c)}),'Semen pedido para #'+c.numero);setTimeout(render,120);return}
+ const act=t.closest('[data-activo]');if(act){const es=act.dataset.activo==='ali',id=es?V.x:V.id,x=es?ali(id):med(id);if(!x)return;act.disabled=true;
+  await guardar(()=>db.doc((es?'alimentos/':'medicamentos/')+id).update({activo:x.activo===false}),x.activo===false?'Habilitado':'Deshabilitado');setTimeout(render,150);return}
+ const bcat=t.closest('[data-borrarcat]');if(bcat){const bc=bcat,es=bc.dataset.borrarcat==='ali',id=es?V.x:V.id,x=es?ali(id):med(id);if(!x)return;
+  const usado=es?(S.movAli.some(m=>m.aliId===id)||S.comida.some(c=>itemsC(c).some(i=>i.aliId===id))):S.movMed.some(m=>m.medId===id);
+  if(usado){toast('Ya tiene movimientos registrados. Mejor deshabilítelo.',true);return}
+  if(!bc.dataset.sure){bc.dataset.sure=1;bc.textContent='¿Seguro? Toque otra vez';return}
+  bc.disabled=true;if(await guardar(()=>db.doc((es?'alimentos/':'medicamentos/')+id).delete(),'Borrado'))atras();return}
+ const rb=t.closest('[data-rbase]');if(rb){if(rb.disabled||!cfgReady)return;const e=rb.dataset.rbase,cur=racBase(e),kg=Math.max(0,Math.round((cur+ +rb.dataset.r)*10)/10);if(kg===cur)return;rb.disabled=true;const R0=S.cfg.raciones||{};
+  await guardar(()=>setCfg({raciones:{...R0,[e]:{...(R0[e]||{}),aliId:R0[e]?.aliId||defAli(e),kg}},alimentoDesde:S.cfg.alimentoDesde||hoy()}),'Ración base: '+fN(kg)+' kg');setTimeout(render,120);return}
  const vk=t.closest('[data-vk]');if(vk){if(vk.disabled||!cfgReady)return;const w=vk.dataset.vk,r=vrac(w),cur=+r.kg||0,d=+vk.dataset.r;let kg=Math.max(0,Math.round((cur+d)*10)/10);if(!cur&&d>0)kg=+S.cfg.raciones?.gestacion?.kg||2.5;if(kg===cur)return;
   vk.disabled=true;await guardar(()=>setCfg({vrac:{...(S.cfg.vrac||{}),[w]:{aliId:r.aliId||defAli('gestacion'),kg}}}),(kg?fN(kg)+' kg al día':'Sin ración'));setTimeout(render,120);return}
  const lb=t.closest('[data-al]');if(lb){if(lb.disabled)return;const c=cerda(lb.dataset.al),l=c.rac?.lact||{},d=+lb.dataset.r,cur=+l.kg||0;let kg=cur?Math.round((cur+d)*10)/10:(d>0?1:0);if(cur&&kg<1)kg=0;if(kg===cur)return;
@@ -1137,7 +1152,7 @@ app.addEventListener('click',async e=>{const t=e.target;
   const ok=await guardar(async()=>{await db.doc('cerdas/'+a.id).update({jaulaG:String(j)});if(b)await db.doc('cerdas/'+b.id).update({jaulaG:String(V.origen)});await db.collection('eventos').add({tipo:'traslado',cerdaId:a.id,de:V.origen,a:j,cambio:b?b.id:'',fecha:hoy(),...marca()})},b?'#'+a.numero+' y #'+b.numero+' cambiaron de jaula':'#'+a.numero+' pasó a la jaula '+j);
   V.origen='';setTimeout(render,120);return}
  const ak=t.closest('[data-ak],[data-aa]');if(ak){if(ak.disabled)return;const c=cerda(ak.dataset.ak||ak.dataset.aa),r=racionDe(c),e=r.e;
-  let kg=r.kg||0,aid=(e==='gestacion'&&V.v==='aliMod'?defAli('gestacion'):r.aliId)||defAli(e);if(ak.dataset.ak){const d=+ak.dataset.r;kg=kg?Math.max(1,Math.round((kg+d)*10)/10):(d>0?(+S.cfg.raciones?.[e]?.kg||1):1)}else{aid=ak.dataset.a;if(!kg)kg=+S.cfg.raciones?.[e]?.kg||1}
+  let kg=r.kg||0,aid=r.aliId||defAli(e);if(ak.dataset.ak){const d=+ak.dataset.r;kg=kg?Math.max(1,Math.round((kg+d)*10)/10):(d>0?(+S.cfg.raciones?.[e]?.kg||1):1)}else{aid=ak.dataset.a;if(!kg)kg=+S.cfg.raciones?.[e]?.kg||1}
   if(kg===r.kg&&aid===r.aliId&&r.esp)return;app.querySelectorAll('[data-ak],[data-aa]').forEach(x=>{if((x.dataset.ak||x.dataset.aa)===c.id)x.disabled=true});
   await guardar(async()=>{await db.doc('cerdas/'+c.id).update({rac:{[e]:{aliId:aid,kg}}});await desde()},'#'+c.numero+': '+fN(kg)+' kg de '+(ali(aid)?.nombre||''));setTimeout(render,120);return}
  const pk=t.closest('[data-pk],[data-pa]');if(pk){if(pk.disabled||!cfgReady)return;const a=pk.dataset.ar,k=pk.dataset.pk||pk.dataset.pa,c=corral(k,a),p={};
@@ -1171,7 +1186,7 @@ app.addEventListener('click',async e=>{const t=e.target;
   await guardar(()=>db.collection('ciclos').add(o),'Hoja creada')}
 });
 app.addEventListener('input',e=>{if(e.target.id==='buscar'){V.q=e.target.value;filtrar(e.target.value)}calc()});
-app.addEventListener('change',e=>{const t=e.target;if(t.id==='mes'){V.mes=t.value;render();return}if(t.dataset?.asel&&t.value){const f=document.createElement('button');f.type='button';f.hidden=true;f.dataset.aa=t.dataset.asel;f.dataset.a=t.value;app.appendChild(f);f.click();f.remove();return}if(t.id==='dia'){if(t.value)V.dia=t.value>hoy()?hoy():t.value;render();return}
+app.addEventListener('change',e=>{const t=e.target;if(t.id==='mes'){V.mes=t.value;render();return}if(t.dataset?.vsel&&t.value){const w=t.dataset.vsel,r=vrac(w);guardar(()=>setCfg({vrac:{...(S.cfg.vrac||{}),[w]:{...r,aliId:t.value,kg:+r.kg||0}}}),'Alimento cambiado');return}if(t.dataset?.asel&&t.value){const f=document.createElement('button');f.type='button';f.hidden=true;f.dataset.aa=t.dataset.asel;f.dataset.a=t.value;app.appendChild(f);f.click();f.remove();return}if(t.id==='dia'){if(t.value)V.dia=t.value>hoy()?hoy():t.value;render();return}
  if(t.type==='file'){const f=t.files?.[0],im=t.closest('label')?.nextElementSibling;if(f&&im){im.src=URL.createObjectURL(f);t.nextElementSibling.textContent='Cambiar foto'}}
  if(t.name==='medId'){const m=med(t.value),fm=t.form,mi=fm.querySelector('#medinfo');if(mi){mi.textContent=medInfo(m);mi.hidden=!medInfo(m)}if(m&&(fm.dataset.f==='aplicar'||fm.dataset.f==='medicar')&&m.dosis)fm.cantidad.value=m.dosis;if(fm.dataset.f==='comprar')fm.contenido.value=m?.contenido||''}
  calc()});
@@ -1305,9 +1320,9 @@ const H={
   if(medId==='nuevo'&&!T(d,'nombre'))return'Escriba el nombre del medicamento.';
   return await guardar(async()=>{if(medId==='nuevo'){const r=await db.collection('medicamentos').add({nombre:T(d,'nombre'),unidad:d.get('unidad')||'ml',minimo:N(d.get('minimo')),contenido:co,...marca()});medId=r.id}else if(+med(medId)?.contenido!==co)await db.doc('medicamentos/'+medId).update({contenido:co});
    await db.collection('movMed').add({medId,tipo:'compra',cantidad:cant,frascos:fr,contenido:co,costo:N(d.get('costo')),proveedor:T(d,'proveedor'),fecha:d.get('fecha')||hoy(),...marca()})})&&atras()},
- async aliNuevo(d){const n=T(d,'nombre');if(!n)return'Escriba el nombre del alimento.';if(S.alis.some(a=>String(a.nombre).toLowerCase()===n.toLowerCase()))return'Ya existe un alimento con ese nombre.';const kb=N(d.get('kgBulto'))||40;
+ async aliNuevo(d){const n=T(d,'nombre');if(!n)return'Escriba el nombre del alimento.';if((S.alisT.length?S.alisT:S.alis).some(a=>String(a.nombre).toLowerCase()===n.toLowerCase()))return'Ya existe un alimento con ese nombre.';const kb=N(d.get('kgBulto'))||40;
   return await guardar(()=>db.collection('alimentos').add({nombre:n,unidad:'bultos',kgBulto:kb,minimoKg:N(d.get('minimo'))*kb,...marca()}),'Alimento creado')&&atras()},
- async medNuevo(d){const n=T(d,'nombre');if(!n)return'Escriba el nombre del medicamento.';if(S.meds.some(m=>String(m.nombre).toLowerCase()===n.toLowerCase()))return'Ya existe un medicamento con ese nombre.';
+ async medNuevo(d){const n=T(d,'nombre');if(!n)return'Escriba el nombre del medicamento.';if((S.medsT.length?S.medsT:S.meds).some(m=>String(m.nombre).toLowerCase()===n.toLowerCase()))return'Ya existe un medicamento con ese nombre.';
   return await guardar(()=>db.collection('medicamentos').add({nombre:n,unidad:d.get('unidad')||'ml',contenido:N(d.get('contenido')),dosis:N(d.get('dosis')),minimo:N(d.get('minimo')),tipo:d.get('tipo')||'',desc:T(d,'desc'),...marca()}),'Medicamento creado')&&atras()},
  async medEditar(d){const n=T(d,'nombre');if(!n)return'Escriba el nombre.';return await guardar(()=>db.doc('medicamentos/'+V.id).update({nombre:n,minimo:N(d.get('minimo')),contenido:N(d.get('contenido')),dosis:N(d.get('dosis')),tipo:d.get('tipo')||'',desc:T(d,'desc')}))&&atras()},
  async aliConsumo(d){const id=d.get('aliId'),c=N(d.get('kg'));if(!id)return'Escoja el alimento.';if(!(c>0))return'Escriba cuántos kilos.';
@@ -1349,7 +1364,7 @@ render();
  if(!db){dbOk=false;clearTimeout(timer);estadoTxt();return}
  dbOk=true;try{assets=await window.claude.use('assets')}catch(e){assets=null}const fail=()=>{slow=true;estadoTxt()};
  const C={pedidos:'pedidos',comida:'comida',cerdas:'cerdas',eventos:'eventos',ciclos:'ciclos',lechones:'lechones',consumo:'consumoDia',meds:'medicamentos',movMed:'movMed',alis:'alimentos',movAli:'movAli'};
- for(const [k,p] of Object.entries(C))db.collection(p).onSnapshot(s=>{S[k]=s.docs.map(x=>({...x.data(),id:x.id}));if(!s.metadata.fromCache)loaded.add(k);if(loaded.size>=NSUB)clearTimeout(timer);refresh()},fail);
+ for(const [k,p] of Object.entries(C))db.collection(p).onSnapshot(s=>{S[k]=s.docs.map(x=>({...x.data(),id:x.id}));if(k==='alis'||k==='meds'){S[k+'T']=S[k];S[k]=S[k].filter(x=>x.activo!==false)}if(!s.metadata.fromCache)loaded.add(k);if(loaded.size>=NSUB)clearTimeout(timer);refresh()},fail);
  db.doc('config/general').onSnapshot(s=>{if(s.exists)S.cfg={...DEF,...s.data()};if(!s.metadata.fromCache){loaded.add('cfg');cfgReady=true}if(loaded.size>=NSUB)clearTimeout(timer);
   if(V.k==='quien'&&!yo&&!document.activeElement?.matches('input,textarea'))render();refresh()},fail);
 })();
