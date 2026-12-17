@@ -492,6 +492,10 @@ const faltan=m=>quienes(m).filter(w=>!comidaHoy(m,w).length&&porDar(m,w).length)
 const todasBtn=m=>{const f=faltan(m);return f.length?`<button class="btn s" type="button" data-dartodas="${m}">Dar a ${m==='preceba'||m==='ceba'?'todos los corrales':'todas'} las que faltan hoy (${f.length})</button>`:`<p class="auto">Hoy ya se les dio a todas.</p>`};
 const diasLact=()=>+S.cfg.diasLact||5;
 function postDestete(c){if(cicloAb(c.id))return null;const fd=lastDestete(c.id);if(!fd||dif(fd,hoy())>30)return null;return fd}
+const ultServ=c=>{let f='';for(const x of ciclosDe(c.id))if(!x.parto?.fecha)for(const sv of x.servicios||[])if(sv.fecha>f)f=sv.fecha;return f};
+const celoRep=c=>{const f=ultServ(c);if(!f)return null;let e=addD(f,21);while(dif(hoy(),addD(e,3))<0)e=addD(e,21);return e};
+const repPend=()=>(+S.cfg.diasSemen||2,activas().filter(c=>{if(!repiteCelo(c)||cicloAb(c.id)&&fMonta(cicloAb(c.id)))return false;const e=celoRep(c);return e&&dif(hoy(),e)<=(+S.cfg.diasSemen||2)&&c.semen!==e}));
+const enEspera=()=>activas().filter(c=>estadoDe(c)==='vacia'&&!postDestete(c)&&!repiteCelo(c)&&etapa(c)==='gestacion');
 const semenPend=()=>{const a=+S.cfg.celoMin||5,ds=+S.cfg.diasSemen||2;return activas().filter(c=>{const fd=postDestete(c);return fd&&dif(fd,hoy())>=a-ds&&dif(fd,hoy())<=(+S.cfg.celoMax||8)&&c.semen!==fd})};
 function cercaParto(c){const ci=cicloAb(c.id),fm=fMonta(ci);if(!ci||!fm||ci.parto||ci.vacia||!confirmada(ci))return null;const d=dif(hoy(),addD(fm,S.cfg.diasGestacion));return d<=diasLact()?d:null}
 function comp(){const o={porAli:{},detalle:{}};for(const c of activas()){const r=racionDe(c);if(!r.aliId||!(r.kg>0)||!ali(r.aliId))continue;o.porAli[r.aliId]=Math.round(((o.porAli[r.aliId]||0)+r.kg)*100)/100;o.detalle[c.id]={aliId:r.aliId,kg:r.kg}}
@@ -543,7 +547,7 @@ function pendientes(c){const ci=cicloAb(c.id),est=estadoDe(c),h=hoy(),L=[],g=S.c
 
 function avisos(){const L=[];
  for(const c of activas())for(const p of pendientes(c))if(p.o!=='9')L.push({...p,t:p.t+' · Cerda #'+c.numero,go:'hoja',id:c.id});
- {const sp=semenPend();if(sp.length&&esAdmin())L.push({o:'0',r:true,t:'Pedir semen hoy',s:'Para '+sp.map(c=>'#'+c.numero).join(', ')+' (celo desde el '+fcor(addD(postDestete(sp[0]),+S.cfg.celoMin||5))+')',go:'semen'})}
+ {const sp=semenPend(),rp=repPend();if(sp.length&&esAdmin())L.push({o:'0',r:true,t:'Pedir semen hoy · destetadas',s:'Para '+sp.map(c=>'#'+c.numero).join(', ')+' (celo desde el '+fcor(addD(postDestete(sp[0]),+S.cfg.celoMin||5))+')',go:'semen'});if(rp.length&&esAdmin())L.push({o:'0',r:true,t:'Pedir semen · repiten celo',s:'Para '+rp.map(c=>'#'+c.numero+' (celo '+fcor(celoRep(c))+')').join(', '),go:'semen'})}
  for(let i=1;i<=nC('pc');i++){const k=String(i),c=corral(k,'pc'),dv=+S.cfg.diasVentaPC||15;if(esAdmin()&&+c.n>0&&c.desde&&dif(c.desde,hoy())>=dv)L.push({o:addD(c.desde,dv),r:dif(c.desde,hoy())>=dv+5,t:'Pre-ceba corral '+k+': vender lechones',s:c.n+' lechones · llevan '+dif(c.desde,hoy())+' días en pre-ceba',go:'corral',corral:k})}
  for(const m of S.meds){const s=stockMed(m.id),min=+m.minimo||0;
   if(s<=0)L.push({o:'0',r:true,t:'Se acabó: '+m.nombre,s:'Hay que comprar',go:esAdmin()?'med':'pedidos',id:m.id});
@@ -587,6 +591,7 @@ VIEWS.inicio=()=>{const L=avisos();return `${esVet()?`<div class="vetban">Perfil
 <button class="tile" type="button" data-go="alimento">${IC.saco}<span>Alimento</span></button>
 ${esAdmin()?`<button class="tile" type="button" data-go="bodegaMenu">${IC.caja}<span>Bodega</span></button>`:`<button class="tile" type="button" data-go="pedidos">${IC.caja}<span>Hacer pedido</span></button>`}
 <button class="tile" type="button" data-go="diario">${IC.graf}<span>Bitácora del día</span></button>
+<button class="tile" type="button" data-go="semen">${IC.graf}<span>Pedir semen</span></button>
 <button class="tile" type="button" data-go="resumen">${IC.graf}<span>Resumen del mes</span></button>
 ${esAdmin()?`<button class="tile" type="button" data-go="f" data-k="ajustes" style="grid-column:1/-1;min-height:70px;flex-direction:row;align-items:center;justify-content:flex-start">${IC.aj}<span>Ajustes</span></button>`:''}
 </nav>`};
@@ -668,8 +673,12 @@ VIEWS.corral=()=>{const a=AV(),k=V.corral,c=corral(k,a),n=+c.n||0,al=ali(c.aliId
  <h3 class="sub">Medicamentos</h3>${MP.length?`<ul class="hist">${MP.map(m=>`<li><b>${esc(fhora(m.ts))}</b> — ${esc(med(m.medId)?.nombre||'?')} ${fN(m.cantidad)} ${esc(med(m.medId)?.unidad||'')} · ${esc(m.animales)} animales · ${esc(m.motivo||'')}<br><small>${m.por?'Por '+esc(m.por):''}</small></li>`).join('')}</ul>`:'<p class="muted" style="font-weight:700">Ninguno.</p>'}`};
 VIEWS.medArea=()=>{const a=AV();return `${back}<h2 class="ttl">Medicamento · ${AR[a].nom}</h2><p style="font-weight:700">Toque el corral.</p><div class="psala">${Array.from({length:nC(a)},(_,i)=>penBtn(a,String(i+1),`data-go="f" data-k="medicar" data-x="${AR[a].mod}" data-area="${a}" data-corral="${i+1}"`)).join('')}</div>`};
 VIEWS.semen=()=>{const a=+S.cfg.celoMin||5,b=+S.cfg.celoMax||8,L=activas().filter(c=>postDestete(c)).sort((x,y)=>String(postDestete(x)).localeCompare(postDestete(y)));
- return `${back}<h2 class="ttl">Semen para las destetadas</h2><p style="font-weight:700">Después del destete muestran celo entre el día ${a} y el ${b}. El semen debe pedirse ${+S.cfg.diasSemen||2} días antes del día ${a}.</p>
- ${L.length?L.map(c=>{const fd=postDestete(c),pd=addD(fd,a-(+S.cfg.diasSemen||2)),ya=c.semen===fd;return `<div class="chk ${ya?'ok':dif(hoy(),pd)<=0?'due':''}"><span>Cerda #${esc(c.numero)}<small>Destetada ${esc(fcor(fd))} · pedir semen el ${esc(fcor(pd))} · celo ${esc(fcor(addD(fd,a)))} al ${esc(fcor(addD(fd,b)))}</small></span>${ya?'<span>Pedido ✓</span>':esAdmin()?`<button class="del" type="button" data-semen="${esc(c.id)}">Ya lo pedí</button>`:'<span>Pendiente</span>'}</div>`}).join(''):'<div class="empty">No hay cerdas destetadas esperando celo.</div>'}`};
+ return `${back}<h2 class="ttl">Pedir semen</h2><h3 class="sub">Destetadas</h3><p style="font-weight:700">Después del destete muestran celo entre el día ${a} y el ${b}. El semen debe pedirse ${+S.cfg.diasSemen||2} días antes del día ${a}.</p>
+ ${L.length?L.map(c=>{const fd=postDestete(c),pd=addD(fd,a-(+S.cfg.diasSemen||2)),ya=c.semen===fd;return `<div class="chk ${ya?'ok':dif(hoy(),pd)<=0?'due':''}"><span>Cerda #${esc(c.numero)}<small>Destetada ${esc(fcor(fd))} · pedir semen el ${esc(fcor(pd))} · celo ${esc(fcor(addD(fd,a)))} al ${esc(fcor(addD(fd,b)))}</small></span>${ya?'<span>Pedido ✓</span>':esAdmin()?`<button class="del" type="button" data-semen="${esc(c.id)}">Ya lo pedí</button>`:'<span>Pendiente</span>'}</div>`}).join(''):'<div class="empty">No hay cerdas destetadas esperando celo.</div>'}
+ <h3 class="sub" style="margin-top:20px">Repiten celo</h3><p class="hint" style="margin:0 0 6px">El celo vuelve cada 21 días después de la última monta.</p>
+ ${(()=>{const R=activas().filter(c=>repiteCelo(c));return R.length?R.map(c=>{const e=celoRep(c),pd=e&&addD(e,-(+S.cfg.diasSemen||2)),ya=e&&c.semen===e;return `<div class="chk ${ya?'ok':pd&&dif(hoy(),pd)<=0?'due':''}"><span>Cerda #${esc(c.numero)}<small>${e?'Última monta '+esc(fcor(ultServ(c)))+' · celo esperado '+esc(fcor(e))+' · pedir semen el '+esc(fcor(pd)):'Sin monta registrada · pedir cuando muestre celo'}</small></span>${ya?'<span>Pedido ✓</span>':e&&esAdmin()?`<button class="del" type="button" data-semen="${esc(c.id)}" data-sv="${esc(e)}">Ya lo pedí</button>`:'<span>Pendiente</span>'}</div>`}).join(''):'<div class="empty">Ninguna.</div>'})()}
+ <h3 class="sub" style="margin-top:20px">Vacías en espera</h3><p class="hint" style="margin:0 0 6px">Sin destete reciente ni monta. Pida el semen cuando muestren celo.</p>
+ ${(()=>{const E=enEspera();return E.length?E.map(c=>`<button class="chk" type="button" data-go="hoja" data-id="${esc(c.id)}"><span>Cerda #${esc(c.numero)}<small>${lastDestete(c.id)?'Destetada '+esc(fcor(lastDestete(c.id))):'Sin destete registrado'}</small></span><span>Ver</span></button>`).join(''):'<div class="empty">Ninguna.</div>'})()}`};
 VIEWS.cuenta=()=>{const me=window.AV_ME||{};return `${back}<h2 class="ttl">Mi cuenta</h2>${kv([['Nombre',me.nombre||'—'],['Cédula',me.cedula||'—'],['Permiso',me.rol==='admin'?'Administrador':me.rol==='veterinario'?'Veterinario (solo ver)':'Encargado']])}
  ${me.rol==='admin'?`<button class="btn p" type="button" data-go="acceso">Personas con acceso</button>`:''}
  <button class="btn s" type="button" data-go="f" data-k="miClave">Cambiar mi clave</button>
@@ -1161,7 +1170,7 @@ app.addEventListener('click',async e=>{const t=e.target;
   if(!dt.dataset.sure){dt.dataset.sure=1;dt.textContent='¿Seguro? Se registra lo de '+f.length+' ('+fN(E.reduce((s,e)=>s+e.kg,0))+' kg). Toque otra vez';return}
   dt.disabled=true;await guardar(()=>dar(m,E),'Guardado para '+f.length);setTimeout(render,120);return}
  const ud=t.closest('[data-undo]');if(ud){if(!ud.dataset.sure){ud.dataset.sure=1;ud.textContent='¿Seguro?';return}await guardar(()=>db.doc('comida/'+hoy()+'_'+ud.dataset.undo).update({items:{[ud.dataset.eid]:null}}),'Deshecho');setTimeout(render,120);return}
- const smb=t.closest('[data-semen]');if(smb){const c=cerda(smb.dataset.semen);smb.disabled=true;await guardar(()=>db.doc('cerdas/'+c.id).update({semen:postDestete(c)}),'Semen pedido para #'+c.numero);setTimeout(render,120);return}
+ const smb=t.closest('[data-semen]');if(smb){const c=cerda(smb.dataset.semen);smb.disabled=true;await guardar(()=>db.doc('cerdas/'+c.id).update({semen:smb.dataset.sv||postDestete(c)}),'Semen pedido para #'+c.numero);setTimeout(render,120);return}
  const act=t.closest('[data-activo]');if(act){const es=act.dataset.activo==='ali',id=es?V.x:V.id,x=es?ali(id):med(id);if(!x)return;act.disabled=true;
   await guardar(()=>db.doc((es?'alimentos/':'medicamentos/')+id).update({activo:x.activo===false}),x.activo===false?'Habilitado':'Deshabilitado');setTimeout(render,150);return}
  const bcat=t.closest('[data-borrarcat]');if(bcat){const bc=bcat,es=bc.dataset.borrarcat==='ali',id=es?V.x:V.id,x=es?ali(id):med(id);if(!x)return;
