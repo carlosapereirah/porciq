@@ -530,6 +530,7 @@ function pendientes(c){const ci=cicloAb(c.id),est=estadoDe(c),h=hoy(),L=[],g=S.c
    if(d<a)L.push({t:'Registrar inseminación',s:'Celo esperado entre el '+fcor(addD(fd,a))+' y el '+fcor(addD(fd,b)),k:'monta',x:'',o:'9',r:false});
    else if(d<=b)L.push({t:'Revisar celo e inseminar',s:'Día '+d+' después del destete (celo entre día '+a+' y '+b+')',k:'monta',x:'',o:addD(fd,a),r:false});
    else L.push({t:'No ha mostrado celo',s:'Lleva '+d+' días destetada. Revísela',k:'monta',x:'',o:addD(fd,b),r:true});return L}
+  if(repiteCelo(c)){const e=celoRep(c),vr=verracos()[0]||'el verraco';if(e){const d=dif(h,e);L.push({t:'Comprobar celo',s:(d>2?'Toca el '+fcor(e)+' ('+cuando(e)+')':'Celo esperado '+cuando(e))+'. Si está en celo, móntela con '+vr+' y regístrelo aquí',k:'monta',x:ci?.vacia?'nueva':'',o:d>2?'9':e,r:d<-1,rep:d<=2});return L}}
   L.push({t:ci?.vacia?'Inseminar de nuevo':'Registrar inseminación',s:ci?.vacia?'No quedó preñada':'Lista para inseminar',k:'monta',x:ci?.vacia?'nueva':'',o:'9',r:false});return L}
  const fm=fMonta(ci);
  if(ci?.parto?.enCurso)L.push({t:'Parto en curso',s:'Siga registrando cada lechón',k:'partoVivo',o:'0',r:true});
@@ -548,7 +549,7 @@ function pendientes(c){const ci=cicloAb(c.id),est=estadoDe(c),h=hoy(),L=[],g=S.c
 
 function avisos(){const L=[];
  for(const c of activas())for(const p of pendientes(c))if(p.o!=='9')L.push({...p,t:p.t+' · Cerda #'+c.numero,go:'hoja',id:c.id});
- {const sp=semenPend(),rp=repPend();if(sp.length&&esAdmin())L.push({o:'0',r:true,t:'Pedir semen hoy · destetadas',s:'Para '+sp.map(c=>'#'+c.numero).join(', ')+' (celo desde el '+fcor(addD(postDestete(sp[0]),+S.cfg.celoMin||5))+')',go:'semen'});if(rp.length&&esAdmin())L.push({o:'0',r:true,t:'Pedir semen · repiten celo',s:'Para '+rp.map(c=>'#'+c.numero+' (celo '+fcor(celoRep(c))+')').join(', '),go:'semen'})}
+ {const sp=semenPend(),rp=repPend();if(sp.length&&esAdmin())L.push({o:'0',r:true,t:'Pedir semen hoy · destetadas',s:'Para '+sp.map(c=>'#'+c.numero).join(', ')+' (celo desde el '+fcor(addD(postDestete(sp[0]),+S.cfg.celoMin||5))+')',go:'semen'})}
  for(let i=1;i<=nC('pc');i++){const k=String(i),c=corral(k,'pc'),dv=+S.cfg.diasVentaPC||15;if(esAdmin()&&+c.n>0&&c.desde&&dif(c.desde,hoy())>=dv)L.push({o:addD(c.desde,dv),r:dif(c.desde,hoy())>=dv+5,t:'Pre-ceba corral '+k+': vender lechones',s:c.n+' lechones · llevan '+dif(c.desde,hoy())+' días en pre-ceba',go:'corral',corral:k})}
  for(const m of S.meds){const s=stockMed(m.id),min=+m.minimo||0;
   if(s<=0)L.push({o:'0',r:true,t:'Se acabó: '+m.nombre,s:'Hay que comprar',go:esAdmin()?'med':'pedidos',id:m.id});
