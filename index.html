@@ -62,7 +62,7 @@ body.vet #app button:not([data-go]):not([data-back]):not([data-salir]):not([data
 .fpend{color:var(--red);font-weight:900;font-size:13px}
 .fc.fed,.acard.fed{border-color:var(--ok)!important;box-shadow:inset 4px 0 0 var(--ok)}
 .acard .fdone,.acard .fpend,.acard .fdar{margin-top:8px}.acard .fdar{width:100%;min-height:48px}
-.cdia{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px 12px;margin:8px 0}.cdh{font-weight:900;font-size:13px;opacity:.6;text-transform:uppercase}
+.cdia{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px 12px;margin:8px 0;display:flex;flex-direction:column;gap:2px}.cdia b{font-size:18px}.cdh{font-weight:900;font-size:13px;opacity:.6;text-transform:uppercase}
 .cdr{position:relative;display:flex;justify-content:space-between;gap:8px;padding:6px 0 8px;font-size:15px}.cdr i{position:absolute;left:0;bottom:2px;height:4px;border-radius:2px;background:var(--ok)}.cdr::after{content:'';position:absolute;left:0;right:0;bottom:2px;height:4px;border-radius:2px;background:var(--line);z-index:-1}
 .cdf{margin:4px 0 0;font-weight:800;color:var(--red);font-size:14px}.cdok{margin:4px 0 0;font-weight:900;color:var(--ok)}
 .ladd.lsan{grid-template-columns:minmax(0,1fr) 60px!important}.ladd.lsan select{grid-column:1/-1;min-height:38px;font-size:14px}.ladd.lsan [data-lml]{grid-column:1}.ladd.lsan .mini{grid-column:2}
@@ -469,11 +469,8 @@ const logHoy=(m,who)=>{const L=comidaHoy(m,who);return L.length?`<div style="mar
 const fedBox=(m,who)=>{const L=comidaHoy(m,who),E=porDar(m,who);if(L.length){const u=L[L.length-1],tot=L.reduce((a,i)=>a+ +i.kg,0);return `<div class="fdone"><span class="fok">✓ Ya comió hoy</span><small>${esc(fN(tot))} kg${L.length>1?' ('+L.length+' veces)':''} · ${esc(hhmm(u.ts))}</small><div class="fbtns"><button class="fotra" type="button" data-dar="${esc(who)}" data-m="${esc(m)}" data-otra="1" ${E.length?'':'disabled'}>Dar de nuevo</button><button class="fundo" type="button" data-undo="${esc(m)}" data-eid="${esc(u.eid)}">Deshacer</button></div></div>`}
  return `<div class="fpend">Falta darle hoy</div><button class="fdar" type="button" data-dar="${esc(who)}" data-m="${esc(m)}" ${E.length?'':'disabled'}>${E.length?'Dar '+esc(E.map(e=>fN(e.kg)).join('+'))+' kg':'Sin ración'}</button>`};
 const nomQ=w=>String(w).startsWith('v_')?(verracos().find(n=>vSlug(n)===w)||'Verraco'):String(w).includes('_')?'Corral '+String(w).split('_')[1]:'#'+(cerda(w)?.numero||'?');
-const cuentaDia=(m,tot)=>{const Q=quienes(m),dado={};for(const w of Q)for(const i of comidaHoy(m,w))dado[i.aliId]=(dado[i.aliId]||0)+ +i.kg;
- const ids=[...new Set([...Object.keys(tot),...Object.keys(dado)])],falt=Q.filter(w=>porDar(m,w).length&&!comidaHoy(m,w).length),kgF=falt.reduce((a,w)=>a+porDar(m,w).reduce((b,e)=>b+e.kg,0),0);
- if(!ids.length)return '<p class="auto" style="background:var(--card);color:var(--ink)">No hay raciones puestas.</p>';
- return `<div class="cdia"><div class="cdh">Hoy</div>${ids.map(id=>{const d=Math.round((dado[id]||0)*100)/100,t=Math.round((tot[id]||0)*100)/100;return `<div class="cdr"><b>${esc(ali(id)?.nombre||'Alimento')}</b><span>dado <b>${fN(d)}</b> de ${fN(t)} kg</span><i style="width:${t?Math.min(100,d/t*100):100}%"></i></div>`}).join('')}
- ${falt.length?`<p class="cdf">Faltan ${falt.length} por comer (${fN(kgF)} kg): ${falt.map(w=>esc(nomQ(w))).join(', ')}</p>`:'<p class="cdok">✓ Ya comieron todos</p>'}</div>`};
+const cuentaDia=(m,tot)=>{const dado={};for(const w of quienes(m))for(const i of comidaHoy(m,w))dado[i.aliId]=(dado[i.aliId]||0)+ +i.kg;const E=Object.entries(dado);
+ return `<div class="cdia"><span class="cdh">Hoy se dio</span><b>${E.length?E.map(([id,k])=>esc(ali(id)?.nombre||'Alimento')+': '+fN(Math.round(k*100)/100)+' kg').join(' · '):'Nada todavía'}</b></div>`};
 const fedCls=(m,who)=>comidaHoy(m,who).length?' fed':'';
 const fkg=(attr,kg,lbl)=>`<div class="fk">${lbl?`<small>${lbl}</small>`:''}<button type="button" ${attr} data-r="-0.5" aria-label="Menos">&minus;</button><b>${kg}</b><button type="button" ${attr} data-r="0.5" aria-label="Más">+</button></div>`;
 const fsel=(attr,sel)=>`<select class="fsel" ${attr} aria-label="Alimento">${sel?'':'<option value="">Alimento…</option>'}${S.alis.map(a=>`<option value="${esc(a.id)}" ${a.id===sel?'selected':''}>${esc(a.nombre)}</option>`).join('')}</select>`;
