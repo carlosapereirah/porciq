@@ -870,7 +870,7 @@ F.check=()=>{const k=CHK0().find(x=>x[0]===V.x),ci=CI(),r=ci?.checks?.[V.x],fm=f
  return `<h2 class="ttl">${k[1]} · ${tit(C0())}</h2><p style="font-weight:700">Inseminada el ${esc(fdia(fm))}. ¿Volvió a ponerse en calor?</p>
  <form data-f="check"><input type="hidden" name="r" value="">${fecha('fecha','Fecha de la revisión',r?.f)}<p class="err" id="err"></p>
  <button class="btn p" type="submit" data-v="ok" style="min-height:80px">NO se puso en calor<br>(pasó bien)</button>
- <button class="btn warn" type="submit" data-v="rep" style="min-height:80px">SÍ se puso en calor<br>${V.x==='r2'?'(se cierra esta tarjeta y queda en el historial)':'(después se hace el segundo recelo)'}</button>
+ <button class="btn warn" type="submit" data-v="rep" style="min-height:80px">SÍ se puso en calor<br>(se cierra esta tarjeta y queda en el historial)</button>
  ${r?'<button class="btn" type="submit" data-v="borrar">Quitar esta revisión</button>':''}</form>`};
 F.cc=()=>{const k=CC.find(x=>x[0]===V.x),v=CI()?.cc?.[V.x]||{};return `<h2 class="ttl">Condición corporal: ${k[1]} · ${tit(C0())}</h2><form data-f="cc">
  <label class="f">C.C. (de 1 a 5)</label><p class="hint">1 muy flaca · 3 ideal · 5 muy gorda</p>${opts('cc',['1','1.5','2','2.5','3','3.5','4','4.5','5'].map(x=>[x,x]),String(v.cc||''))}
@@ -1291,8 +1291,8 @@ const H={
   if(ok){pila.length=0;V={v:'inicio'};render()}return ok},
  async check(d){if(needCi())return needCi();if(!CI().checks?.[V.x]&&chkHab(CI(),V.x))return chkHab(CI(),V.x)+'.';const r=d.get('r'),f=d.get('fecha')||hoy();if(!r)return'Toque O.K. o Repitió.';
   if(r==='borrar')return await guardar(()=>upCi({checks:{[V.x]:null},vacia:false}))&&atras();
-  const cierra=r==='rep'&&V.x==='r2';
-  return await guardar(async()=>{await upCi({checks:{[V.x]:{r,f,por:yo}},...(cierra?{abierto:false,ingreso:null,fallido:{motivo:'Repitió celo en el segundo recelo',fecha:f}}:{})});await db.doc('cerdas/'+V.id).update({estado:cierra?'vacia':V.x==='r2'?'prenada':'inseminada'})},cierra?'Repitió en el segundo recelo. La tarjeta quedó en el historial':r==='rep'?'Guardado: repitió en el primer recelo. Falta el segundo':V.x==='r2'?'Pasó los dos recelos. Ya tiene fecha de parto':'Guardado. Pasó el primer recelo')&&atras()},
+  const cierra=r==='rep';
+  return await guardar(async()=>{await upCi({checks:{[V.x]:{r,f,por:yo}},...(cierra?{abierto:false,ingreso:null,fallido:{motivo:'Repitió celo en el '+(V.x==='r2'?'segundo':'primer')+' recelo',fecha:f}}:{})});await db.doc('cerdas/'+V.id).update({estado:cierra?'vacia':V.x==='r2'?'prenada':'inseminada'})},cierra?'Repitió celo. La tarjeta quedó en el historial y se abrió una nueva':V.x==='r2'?'Pasó los dos recelos. Ya tiene fecha de parto':'Guardado. Pasó el primer recelo')&&atras()},
  async cc(d){if(needCi())return needCi();if(!d.get('cc')&&!N(d.get('gd')))return'Escoja la condición corporal.';
   return await guardar(()=>upCi({cc:{[V.x]:{cc:d.get('cc')||'',gd:N(d.get('gd'))||'',f:hoy()}}}))&&atras()},
  async sanidad(d){if(needCi())return needCi();
