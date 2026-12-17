@@ -491,7 +491,7 @@ const todasBtn=m=>{const f=faltan(m);return f.length?`<button class="btn s" type
 const diasLact=()=>+S.cfg.diasLact||5;
 function postDestete(c){if(cicloAb(c.id))return null;const fd=lastDestete(c.id);if(!fd||dif(fd,hoy())>30)return null;return fd}
 const ultServ=c=>{let f='';for(const x of ciclosDe(c.id))if(!x.parto?.fecha)for(const sv of x.servicios||[])if(sv.fecha>f)f=sv.fecha;return f};
-const celoRep=c=>{const f=ultServ(c);if(!f)return null;let e=addD(f,21);while(dif(hoy(),addD(e,3))<0)e=addD(e,21);return e};
+const celoRep=c=>{let f=ultServ(c);for(const x of ciclosDe(c.id))if(!x.parto?.fecha)for(const k of ['r1','r2']){const r=x.checks?.[k];if(r?.r==='rep'&&r.f>f)f=r.f}if(!f)return null;let e=addD(f,21);while(e<hoy())e=addD(e,21);return e};
 const repPend=()=>(+S.cfg.diasSemen||2,activas().filter(c=>{if(!repiteCelo(c)||cicloAb(c.id)&&fMonta(cicloAb(c.id)))return false;const e=celoRep(c);return e&&dif(hoy(),e)<=(+S.cfg.diasSemen||2)&&c.semen!==e}));
 const bandas=()=>{const g=+S.cfg.diasDestete||21,h=hoy();return [...new Set(S.ciclos.filter(x=>x.abierto!==false&&x.parto?.fecha&&!x.destete).map(x=>{const d=addD(x.parto.fecha,g);return d<h?h:d}))].sort()};
 const VMED=()=>S.meds.find(m=>/virba/i.test(m.nombre))||null;
