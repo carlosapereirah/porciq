@@ -795,8 +795,9 @@ VIEWS.hoja=()=>{const c=cerda(V.id);if(!c)return back+'<div class="empty">No se 
    ${viejo||pa.enCurso?'':B('muerte','Murió un lechón')+B('traspaso','Traspaso')+B('manejo','Descolmillado / castrado')}</div>`}
   h+=`<div class="sec"><h3>Medicamentos</h3><h4 style="margin:10px 0 4px">Cerda</h4>${tl(T.filter(m=>m.para==='cerda'))}${hay?`<h4 style="margin:14px 0 4px">Lechones</h4>${tl(T.filter(m=>m.para!=='cerda'))}`:''}
   ${viejo?'':`<button class="btn s" type="button" data-go="f" data-k="medicar" data-x="maternidad" data-id="${esc(c.id)}">Aplicar medicamento</button>`}</div>`;
+  if(hay&&!pa.enCurso)h+=secVac(ci);
   if(hay&&!pa.enCurso)h+=`<div class="sec"><h3>Destete</h3><div class="cells">${[ci.destete?['Fecha destete',fcor(ci.destete.fecha)]:['Destete estimado',(()=>{const dd=addD(pa.fecha,+S.cfg.diasDestete||21);return fcor(dd)+' ('+cuando(dd)+')'})()],['Destetados',ci.destete?.n??'—'],['Peso camada destete',ci.destete?.peso?ci.destete.peso+' kg':'—']].map(([a,b])=>`<div class="cell"><span>${a}</span>${esc(b)}</div>`).join('')}</div>${(ci.destete?(esAdmin()?B('destete','Corregir destete'):''):B('destete',esAdmin()?'Destetar':'Destetar hoy','','btn p'))}</div>`}
- return h+'</div>'+(viejo?'':secVac(ci))+(viejo?'':anteriores(c))+mas(c,viejo?null:ci)};
+ return h+'</div>'+(viejo||(ci.parto?.fecha&&!ci.parto.enCurso)?'':secVac(ci))+(viejo?'':anteriores(c))+mas(c,viejo?null:ci)};
 function secVac(ci){if(!ci||!plan().length)return'';const lact=!!ci.parto?.fecha&&!ci.destete;const P=plan().filter(p=>esLech(p)?lact||ci.sanidad?.[pKey(p)]:!ci.parto?.fecha||ci.sanidad?.[pKey(p)]);if(!P.length)return'';const h=hoy();
  return `<div class="sec"><h3>Vacunas</h3><div class="vlist">${P.map(p=>{const k=pKey(p),f=ci.sanidad?.[k],fe=sanFecha(p,ci),d=fe?dif(h,fe):null,cls=f?'ok':d!=null&&d<0?'late':d!=null&&d<=3?'due':'';
   return `<button class="vrow ${cls}" type="button" data-go="f" data-k="sanidad" data-x="${esc(k)}"><span><b>${esc(p.nombre)}</b><small>${esc(sanTxt(p))}</small></span><em>${f?'✓ Aplicada '+esc(fcor(f)):fe?(d<0?'Atrasada · ':'')+esc(fcor(fe))+' · '+esc(cuando(fe)):'—'}</em></button>`}).join('')}</div></div>`}
