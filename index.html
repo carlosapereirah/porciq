@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><meta name="av-ver" content="1797605290">
+<head><meta name="av-ver" content="1797605818">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PorcIQ · Agrovictoria</title>
@@ -71,6 +71,10 @@ body.vet #app button:not([data-go]):not([data-back]):not([data-salir]):not([data
 .vrow.ok{border-color:var(--ok)}.vrow.ok em{color:var(--ok)}.vrow.due{border-color:#f0b54a;background:#fff8e6}.vrow.late{border-color:var(--red);background:#fff0f0}.vrow.late em{color:var(--red)}
 .dfalt{background:#fff8e6;border:1.5px solid #f0d58a;border-radius:12px;padding:8px 12px;margin-top:8px;font-weight:700;font-size:14px}.dfalt .two{margin-top:6px}.dfalt .btn{min-height:44px;font-size:15px;margin:0}
 #lbox{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;padding:16px}#lbox.on{display:flex}#lbox img{max-width:100%;max-height:88vh;border-radius:12px;box-shadow:0 6px 30px #000a;background:#222}.lbx{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;font-size:20px;font-weight:900;cursor:pointer}.lkf{font-weight:900;color:inherit;text-decoration:underline;cursor:pointer}
+#okbox{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .2s}#okbox.on{opacity:1;pointer-events:auto}
+.okc{background:#1d7a46;color:#fff;border-radius:22px;padding:22px 26px;min-width:240px;max-width:86vw;text-align:center;box-shadow:0 10px 40px #0006;transform:scale(.9);transition:transform .2s}#okbox.on .okc{transform:scale(1)}
+.oki{width:64px;height:64px;border-radius:50%;background:#fff;color:#1d7a46;font-size:40px;font-weight:900;line-height:64px;margin:0 auto 8px}.okc b{display:block;font-size:24px}.okc span{display:block;font-size:16px;font-weight:700;margin-top:4px;opacity:.95}
+#toast.bad{font-size:18px;bottom:50%;transform:translate(-50%,50%);padding:18px 22px}
 </style>
 </head>
 <body>
@@ -1149,6 +1153,8 @@ function render(){document.body.classList.toggle('vet',esVet());const x=VIEWS[V.
 let raf=0;function refresh(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const x=VIEWS[V.v],ae=document.activeElement;if((!x||typeof x==='function')&&!(ae&&(ae.id==='buscar'||ae.id==='mes')))render();estadoTxt();sincAlimento()})}
 function estadoTxt(){if(dbOk===false){estado.textContent='No hay conexión con la base de datos.';return}
  estado.textContent=loaded.size>=NSUB?'':(slow?'Sin señal o lento: los datos pueden no estar al día.':'Cargando datos…')}
+function listo(m){let b=document.getElementById('okbox');if(!b){b=document.createElement('div');b.id='okbox';b.setAttribute('role','status');b.innerHTML='<div class="okc"><div class="oki">✓</div><b>Guardado</b><span></span></div>';document.body.appendChild(b);b.addEventListener('click',()=>b.classList.remove('on'))}
+ b.querySelector('span').textContent=m&&m!=='Guardado'?m:'Quedó registrado';b.classList.remove('on');void b.offsetWidth;b.classList.add('on');clearTimeout(listo.t);listo.t=setTimeout(()=>b.classList.remove('on'),2200)}
 window.toast=(...a)=>toast(...a);function toast(t,bad){toastEl.textContent=t;toastEl.className='on'+(bad?' bad':'');clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.className='',bad?5000:2200)}
 function filtrar(q){q=q.trim().toLowerCase();for(const c of app.querySelectorAll('#lista [data-q]')){const ok=!q||c.dataset.q.includes(q);if(c.classList.contains('gj'))c.classList.toggle('dim',!ok);else c.style.display=ok?'':'none'}}
 function calc(){const f=app.querySelector('form[data-f=aplicar],form[data-f=medicar]');if(f){const d=new FormData(f),m=med(d.get('medId'));
@@ -1263,7 +1269,7 @@ app.addEventListener('change',e=>{const t=e.target;if(t.id==='mes'){V.mes=t.valu
 $('#quien').addEventListener('click',()=>go('cuenta'));
 
 async function guardar(fn,msg='Guardado'){if(!db){toast('No hay conexión. Revise la señal.',true);return false}
- try{await fn();toast(msg+' ✓');return true}catch(err){toast(err&&err.code==='invalid_argument'?'No tiene permiso para guardar. Hable con el administrador.':err&&err.code==='quota_exceeded'?'Se llenó el espacio de datos. Borre registros viejos.':'No se pudo guardar. Revise la señal e intente otra vez.',true);return false}}
+ try{await fn();listo(msg);return true}catch(err){toast(err&&err.code==='invalid_argument'?'No tiene permiso para guardar. Hable con el administrador.':err&&err.code==='quota_exceeded'?'Se llenó el espacio de datos. Borre registros viejos.':'No se pudo guardar. Revise la señal e intente otra vez.',true);return false}}
 const marca=()=>({por:yo||'',ts:Date.now()});
 const N=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
 const T=(d,k)=>String(d.get(k)||'').trim();
