@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
+<head><meta name="av-ver" content="1797605290">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PorcIQ · Agrovictoria</title>
@@ -1447,5 +1447,7 @@ render();
 })();
 }
 </script>
-</body>
+<script>(()=>{const V=document.querySelector('meta[name=av-ver]')?.content;let avis=false;
+async function chk(){if(avis||!V)return;try{const t=await fetch('/?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="av-ver" content="(\d+)"/);if(m&&m[1]!==V){avis=true;const b=document.createElement('button');b.type='button';b.id='av_upd';b.textContent='Hay una versión nueva · Toque para actualizar';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:10px;z-index:10001;background:#1d7a46;color:#fff;border:0;border-radius:24px;padding:12px 18px;font:800 15px system-ui;box-shadow:0 4px 16px #0005;max-width:94vw';b.onclick=()=>location.reload();document.body.appendChild(b)}}catch(e){}}
+setInterval(chk,3*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setTimeout(chk,20000)})()</script></body>
 </html>
