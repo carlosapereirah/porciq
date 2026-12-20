@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><meta name="av-ver" content="1797774249">
+<head><meta name="av-ver" content="1797774364">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PorcIQ · Agrovictoria</title>
@@ -550,7 +550,7 @@ function pendientes(c){const ci=cicloAb(c.id),est=estadoDe(c),h=hoy(),L=[],g=S.c
   L.push({t:ci?.vacia?'Inseminar de nuevo':'Registrar inseminación',s:ci?.vacia?'No quedó preñada':'Lista para inseminar',k:'monta',x:ci?.vacia?'nueva':'',o:'9',r:false});return L}
  const fm=fMonta(ci);
  if(ci?.parto?.enCurso)L.push({t:'Parto en curso',s:'Siga registrando cada lechón',k:'partoVivo',o:'0',r:true});
- {const s2=serv2(ci);if(s2){const ya=Date.now()>=s2.due-36e5;L.push({t:'Segunda inseminación',s:(ya?'Ya toca':'Toca')+' '+hhD(s2.due)+' (12 horas después de la primera, '+hhmm(s2.sv.ts)+')',k:'monta2',o:ya?h:'9',r:Date.now()>s2.due+4*36e5})}}
+ {const s2=serv2(ci);if(s2){const ya=Date.now()>=s2.due-36e5;L.push({t:'2da inseminación · pajilla '+(s2.sv.machos[0]||''),s:(ya?'Ya toca':'Toca')+' '+hhD(s2.due)+' (12 horas después de la primera, '+hhmm(s2.sv.ts)+'). Regístrela aquí cuando la haga',k:'monta2',o:ya?h:'9',r:Date.now()>s2.due+4*36e5})}}
  if(ci&&fm&&!ci.parto){const d=dif(fm,h);
   for(const [k,n,a,b] of CHK0()){if(ci.checks?.[k])continue;const ini=addD(fm,a),fin=addD(fm,b);
    if(d>=a&&(k==='r1'||ci.checks?.r1)){L.push({t:n,s:d>b?'Atrasado '+(d-b)+' días':(a===b?'Toca '+cuando(ini):'Entre '+fcor(ini)+' y '+fcor(fin)),k:'check',x:k,o:ini,r:d>b+2})}break}
@@ -851,7 +851,7 @@ F.monta=()=>{const ci=CI(),ed=V.x==='editar'&&ci,s=ed?ci.servicios?.[ci.servicio
  <p class="muted" style="font-weight:700">El sistema avisa cuándo toca el primer y el segundo recelo. Si pasa los dos, calcula la fecha de parto.</p>${fin()}</form>`};
 F.monta2=()=>{const ci=CI(),s2=serv2(ci);if(!s2)return `<h2 class="ttl">Segunda inseminación · ${tit(C0())}</h2><div class="empty">No hay una segunda inseminación pendiente.</div>`;const m1=s2.sv.machos[0];
  return `<h2 class="ttl">Segunda inseminación · ${tit(C0())}</h2><div class="cells"><div class="cell"><span>1ra inseminación</span>${esc(hhD(s2.sv.ts))} · ${esc(m1)}</div><div class="cell"><span>Toca la 2da</span>${esc(hhD(s2.due))}</div></div>
- <form data-f="monta2">${Date.now()<s2.due-36e5?`<p class="hint" style="color:var(--red);font-weight:800">Todavía no se cumplen las 12 horas.</p>`:''}${selMacho('m2','Macho o pajilla',m1)}<p class="auto">La hora se guarda sola.</p>${fin('Guardar 2da inseminación')}</form>`};
+ <form data-f="monta2">${Date.now()<s2.due-36e5?`<p class="hint" style="color:var(--red);font-weight:800">Todavía no se cumplen las 12 horas.</p>`:''}${selMacho('m2','Macho o pajilla','')}<p class="hint">Escoja la pajilla que usó. La de la primera fue ${esc(m1)}.</p>${fin('Guardar 2da inseminación')}</form>`};
 F.ciclo=()=>{const ci=CI();return `<h2 class="ttl">Datos de la hoja · ${tit(C0())}</h2><form data-f="ciclo">
  <label class="f">N° de parto</label>${stepper('numParto',ci?.numParto||1)}
  ${fecha('fDesteteAnt','Fecha del destete anterior',ci?.fDesteteAnt||'')}${fin()}
