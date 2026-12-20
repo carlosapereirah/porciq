@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><meta name="av-ver" content="1797605818">
+<head><meta name="av-ver" content="1797774249">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PorcIQ · Agrovictoria</title>
@@ -495,6 +495,8 @@ const faltan=m=>quienes(m).filter(w=>!comidaHoy(m,w).length&&porDar(m,w).length)
 const todasBtn=m=>{const f=faltan(m);return f.length?`<button class="btn s" type="button" data-dartodas="${m}">Dar a ${m==='preceba'||m==='ceba'?'todos los corrales':'todas'} las que faltan hoy (${f.length})</button>`:`<p class="auto">Hoy ya se les dio a todas.</p>`};
 const diasLact=()=>+S.cfg.diasLact||5;
 function postDestete(c){if(cicloAb(c.id))return null;const fd=lastDestete(c.id);if(!fd||dif(fd,hoy())>30)return null;return fd}
+const serv2=ci=>{const sv=ci?.servicios?.[ci.servicios.length-1];if(!sv||!sv.ts||(sv.machos||[]).filter(Boolean).length!==1||ci.parto||sv.fecha!==iso(new Date(sv.ts)))return null;const due=sv.ts+12*36e5;if(Date.now()>sv.ts+36*36e5)return null;return{sv,due}};
+const hhD=t=>{const d=new Date(t),hoyS=iso(new Date());return (iso(d)===hoyS?'hoy ':iso(d)===addD(hoyS,1)?'mañana ':fcor(iso(d))+' ')+'a las '+hhmm(t)};
 const ultServ=c=>{let f='';for(const x of ciclosDe(c.id))if(!x.parto?.fecha)for(const sv of x.servicios||[])if(sv.fecha>f)f=sv.fecha;return f};
 const celoRep=c=>{let f=ultServ(c);for(const x of ciclosDe(c.id))if(!x.parto?.fecha)for(const k of ['r1','r2']){const r=x.checks?.[k];if(r?.r==='rep'&&r.f>f)f=r.f}if(!f)return null;let e=addD(f,21);while(e<hoy())e=addD(e,21);return e};
 const repPend=()=>(+S.cfg.diasSemen||2,activas().filter(c=>{if(!repiteCelo(c)||cicloAb(c.id)&&fMonta(cicloAb(c.id)))return false;const e=celoRep(c);return e&&dif(hoy(),e)<=(+S.cfg.diasSemen||2)&&c.semen!==e}));
@@ -548,6 +550,7 @@ function pendientes(c){const ci=cicloAb(c.id),est=estadoDe(c),h=hoy(),L=[],g=S.c
   L.push({t:ci?.vacia?'Inseminar de nuevo':'Registrar inseminación',s:ci?.vacia?'No quedó preñada':'Lista para inseminar',k:'monta',x:ci?.vacia?'nueva':'',o:'9',r:false});return L}
  const fm=fMonta(ci);
  if(ci?.parto?.enCurso)L.push({t:'Parto en curso',s:'Siga registrando cada lechón',k:'partoVivo',o:'0',r:true});
+ {const s2=serv2(ci);if(s2){const ya=Date.now()>=s2.due-36e5;L.push({t:'Segunda inseminación',s:(ya?'Ya toca':'Toca')+' '+hhD(s2.due)+' (12 horas después de la primera, '+hhmm(s2.sv.ts)+')',k:'monta2',o:ya?h:'9',r:Date.now()>s2.due+4*36e5})}}
  if(ci&&fm&&!ci.parto){const d=dif(fm,h);
   for(const [k,n,a,b] of CHK0()){if(ci.checks?.[k])continue;const ini=addD(fm,a),fin=addD(fm,b);
    if(d>=a&&(k==='r1'||ci.checks?.r1)){L.push({t:n,s:d>b?'Atrasado '+(d-b)+' días':(a===b?'Toca '+cuando(ini):'Entre '+fcor(ini)+' y '+fcor(fin)),k:'check',x:k,o:ini,r:d>b+2})}break}
@@ -594,7 +597,7 @@ const tit=c=>`Cerda #${esc(c?.numero)}`;
 /* ---------- vistas ---------- */
 const VIEWS={};
 const AV_OPEN=new Set();
-const GRUPO=a=>a.k==='virba'?'Virbagest (sincronizar celo)':a.k==='ubicar'?'Pre-ceba: ubicar lechones':a.k==='check'?'Recelos':a.k==='ingreso'?'Pasar a maternidad':a.k==='monta'?'Celo e inseminación':a.k==='partoVivo'||a.k==='vacia'?'Partos':a.k==='destete'?'Destetes':a.k==='sanidad'?'Plan sanitario':a.go==='semen'?'Pedir semen':a.corral?'Pre-ceba: vender':a.go==='med'?'Medicamentos':a.go==='aliBodega'?'Alimento':'Otros';
+const GRUPO=a=>a.k==='monta2'?'Celo e inseminación':a.k==='virba'?'Virbagest (sincronizar celo)':a.k==='ubicar'?'Pre-ceba: ubicar lechones':a.k==='check'?'Recelos':a.k==='ingreso'?'Pasar a maternidad':a.k==='monta'?'Celo e inseminación':a.k==='partoVivo'||a.k==='vacia'?'Partos':a.k==='destete'?'Destetes':a.k==='sanidad'?'Plan sanitario':a.go==='semen'?'Pedir semen':a.corral?'Pre-ceba: vender':a.go==='med'?'Medicamentos':a.go==='aliBodega'?'Alimento':'Otros';
 function gruposAv(L){const m=new Map();for(const a of L){const g=GRUPO(a);if(!m.has(g))m.set(g,[]);m.get(g).push(a)}return [...m]}
 VIEWS.inicio=()=>{const L=avisos();return `${esVet()?`<div class="vetban">Perfil de veterinario · solo puede ver</div><button class="btn p" type="button" data-go="diario" style="margin:4px 0 10px">Ver la bitácora de hoy</button>`:''}
 <h2 class="sub" style="margin-top:4px">Avisos</h2>
@@ -843,9 +846,12 @@ const selMacho=(n,t,v)=>{const L=machos(),otro=v&&!L.includes(v);return `<div cl
 F.monta=()=>{const ci=CI(),ed=V.x==='editar'&&ci,s=ed?ci.servicios?.[ci.servicios.length-1]:null,m=s?.machos||[];
  return `<h2 class="ttl">${V.x==='nueva'?'Inseminar de nuevo':ed?'Corregir inseminación':'Registrar inseminación'} · ${tit(C0())}</h2><form data-f="monta">
  ${fecha('fecha','Fecha de inseminación',s?.fecha)}
- <label class="f">Macho o pajilla</label><p class="hint">Uno por cada servicio</p>
- ${['1er servicio','2do servicio','3er servicio'].map((t,i)=>selMacho('m'+(i+1),t,m[i]||'')).join('')}
+ <label class="f">Macho o pajilla</label>${ed?'<p class="hint">Uno por cada servicio</p>':''}
+ ${ed?['1er servicio','2do servicio','3er servicio'].map((t,i)=>selMacho('m'+(i+1),t,m[i]||'')).join(''):selMacho('m1','1ra inseminación','')+'<p class="hint">La segunda inseminación se registra 12 horas después; el sistema le avisa.</p>'}
  <p class="muted" style="font-weight:700">El sistema avisa cuándo toca el primer y el segundo recelo. Si pasa los dos, calcula la fecha de parto.</p>${fin()}</form>`};
+F.monta2=()=>{const ci=CI(),s2=serv2(ci);if(!s2)return `<h2 class="ttl">Segunda inseminación · ${tit(C0())}</h2><div class="empty">No hay una segunda inseminación pendiente.</div>`;const m1=s2.sv.machos[0];
+ return `<h2 class="ttl">Segunda inseminación · ${tit(C0())}</h2><div class="cells"><div class="cell"><span>1ra inseminación</span>${esc(hhD(s2.sv.ts))} · ${esc(m1)}</div><div class="cell"><span>Toca la 2da</span>${esc(hhD(s2.due))}</div></div>
+ <form data-f="monta2">${Date.now()<s2.due-36e5?`<p class="hint" style="color:var(--red);font-weight:800">Todavía no se cumplen las 12 horas.</p>`:''}${selMacho('m2','Macho o pajilla',m1)}<p class="auto">La hora se guarda sola.</p>${fin('Guardar 2da inseminación')}</form>`};
 F.ciclo=()=>{const ci=CI();return `<h2 class="ttl">Datos de la hoja · ${tit(C0())}</h2><form data-f="ciclo">
  <label class="f">N° de parto</label>${stepper('numParto',ci?.numParto||1)}
  ${fecha('fDesteteAnt','Fecha del destete anterior',ci?.fDesteteAnt||'')}${fin()}
@@ -1285,6 +1291,9 @@ const H={
   if(activas().some(x=>x.id!==c.id&&String(x.numero)===num))return'Ya existe otra cerda con el número '+num+'.';
   const o={numero:num,linea:T(d,'linea'),nombre:T(d,'nombre'),notas:T(d,'notas')};if(esAdmin()){o.partos=N(d.get('partos'));o.fDestete=d.get('fDestete')||'';if(o.fDestete!==(c.fDestete||''))o.semen=null}
   return await guardar(()=>db.doc('cerdas/'+c.id).update(o))&&atras()},
+ async monta2(d){const ci=CI(),s2=serv2(ci);if(!s2)return'No hay segunda inseminación pendiente.';const m=d.get('m2')==='__otro'?T(d,'m2o'):T(d,'m2');if(!m)return'Escoja el macho o la pajilla.';
+  const sv=[...ci.servicios];const u={...sv[sv.length-1]};u.machos=[...(u.machos||[]).filter(Boolean),m];u.ts2=Date.now();u.por2=yo||'';sv[sv.length-1]=u;
+  return await guardar(()=>upCi({servicios:sv}),'2da inseminación registrada')&&atras()},
  async monta(d){const f=d.get('fecha')||hoy();const c=C0(),ci=CI();
   const mv=k=>d.get(k)==='__otro'?T(d,k+'o'):T(d,k),s={fecha:f,machos:[mv('m1'),mv('m2'),mv('m3')].filter(Boolean),...marca()},sincro=d.get('sincro')||CI()?.sincro||'';
   return await guardar(async()=>{
