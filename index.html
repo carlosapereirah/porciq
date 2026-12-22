@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><meta name="av-ver" content="1797949620">
+<head><meta name="av-ver" content="1797950120">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PorcIQ · Agrovictoria</title>
@@ -48,7 +48,7 @@ body.vet #app button:not([data-go]):not([data-back]):not([data-salir]):not([data
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
 .fc{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0}.fc.fp{border-color:var(--pk2)}.fc.fv{background:#eef6ff;border-color:#c9dcf2}
 .fh{display:flex;align-items:baseline;justify-content:space-between;gap:4px;min-width:0}.fh b{font-size:22px;font-weight:900}.fh small{font-size:12px;font-weight:700;opacity:.7;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fk{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;gap:4px;position:relative}.fk small{position:absolute;top:-2px;left:40px;font-size:10px;font-weight:800;opacity:.7}.fk button{min-height:34px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:20px;font-weight:900;cursor:pointer;padding:0}.fk b{text-align:center;font-size:17px}
+.fk{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;gap:4px;position:relative}.fk small{grid-column:1/-1;font-size:11px;font-weight:900;opacity:.75;margin-bottom:-2px}.fk button{min-height:34px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:20px;font-weight:900;cursor:pointer;padding:0}.fk b{text-align:center;font-size:17px}
 .fsel{min-height:34px!important;padding:2px 6px!important;font-size:14px!important;border-radius:10px}
 .fdar{min-height:40px;border:0;border-radius:10px;background:var(--pk2);color:#fff;font-weight:900;font-size:15px;cursor:pointer}.fdar:disabled{background:#ddd;color:#777}
 .fdone{font-weight:900;font-size:14px;color:var(--ok);display:flex;flex-wrap:wrap;align-items:center;gap:4px;justify-content:space-between}.fundo{border:0;background:none;text-decoration:underline;font-size:12px;font-weight:700;color:var(--soft);cursor:pointer;padding:2px}
@@ -78,6 +78,7 @@ body.vet #app button:not([data-go]):not([data-back]):not([data-salir]):not([data
 .mbar{width:100%;display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:8px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;margin:6px 0 10px;font:inherit;color:inherit;cursor:pointer;text-align:center}.mbar span{font-weight:900;text-align:left}.mbar b{font-size:15px}.mbar.hoy{border-color:var(--red);background:#fff0f0}.mbar.hoy span,.mbar.hoy b:first-of-type{color:var(--red)}
 .jl{position:relative}.jdead{position:absolute;top:6px;right:6px;background:var(--red);color:#fff;font-weight:900;font-size:13px;border-radius:12px;padding:2px 8px}
 .kgin{width:100%;min-height:48px;text-align:center;font-size:22px;font-weight:900;border:1.5px solid var(--line);border-radius:12px;background:#fff}
+.fkw{position:relative;display:block}.fkin{width:100%;min-height:34px;text-align:center;font-size:17px;font-weight:900;border:1.5px solid var(--line);border-radius:10px;background:#fff;padding:2px 18px 2px 4px!important}.fkw i{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-style:normal;font-size:11px;font-weight:800;opacity:.6;pointer-events:none}.fbase .fk{grid-template-columns:40px minmax(0,1fr) 40px}
 </style>
 </head>
 <body>
@@ -480,7 +481,7 @@ const nomQ=w=>String(w).startsWith('v_')?(verracos().find(n=>vSlug(n)===w)||'Ver
 const cuentaDia=(m,tot)=>{const dado={};for(const w of quienes(m))for(const i of comidaHoy(m,w))dado[i.aliId]=(dado[i.aliId]||0)+ +i.kg;const E=Object.entries(dado);
  return `<div class="cdia"><span class="cdh">Hoy se dio</span><b>${E.length?E.map(([id,k])=>esc(ali(id)?.nombre||'Alimento')+': '+fN(Math.round(k*100)/100)+' kg').join(' · '):'Nada todavía'}</b></div>`};
 const fedCls=(m,who)=>comidaHoy(m,who).length?' fed':'';
-const fkg=(attr,kg,lbl)=>`<div class="fk">${lbl?`<small>${lbl}</small>`:''}<button type="button" ${attr} data-r="-0.5" aria-label="Menos">&minus;</button><b>${kg}</b><button type="button" ${attr} data-r="0.5" aria-label="Más">+</button></div>`;
+const fkg=(attr,kg,lbl)=>{const v=parseFloat(String(kg).replace(',','.'));return `<div class="fk">${lbl?`<small>${lbl}</small>`:''}<button type="button" ${attr} data-r="-0.5" aria-label="Menos">&minus;</button><span class="fkw"><input class="fkin" type="number" inputmode="decimal" step="0.1" min="0" ${attr.replace(/data-/,'data-in-')} value="${isFinite(v)?v:''}" placeholder="0" aria-label="Kilos"><i>kg</i></span><button type="button" ${attr} data-r="0.5" aria-label="Más">+</button></div>`};
 const fsel=(attr,sel)=>`<select class="fsel" ${attr} aria-label="Alimento">${sel?'':'<option value="">Alimento…</option>'}${S.alis.map(a=>`<option value="${esc(a.id)}" ${a.id===sel?'selected':''}>${esc(a.nombre)}</option>`).join('')}</select>`;
 const racBase=e=>{const b=S.cfg.raciones?.[e];return b&&b.kg!=null&&b.kg!==''?+b.kg||0:(e==='gestacion'?2:0)};
 const repiteCelo=c=>{if(estadoDe(c)!=='vacia')return false;const L=ciclosDe(c.id),ld=lastDestete(c.id)||'',np=(+c.partos||0)+1;
@@ -1274,7 +1275,13 @@ app.addEventListener('click',async e=>{const t=e.target;
   await guardar(()=>db.collection('ciclos').add(o),'Hoja creada')}
 });
 app.addEventListener('input',e=>{if(e.target.id==='buscar'){V.q=e.target.value;filtrar(e.target.value)}calc()});
-app.addEventListener('change',e=>{const t=e.target;if(t.id==='mes'){V.mes=t.value;render();return}if(t.dataset?.pkt!=null&&t.classList.contains('kgin')){const a=t.dataset.ar,k=t.dataset.pkt,c=corral(k,a),v=Math.max(0,Math.round(N(t.value)*10)/10),p={kgT:v};if(!c.aliId)p.aliId=defAli(AR[a].mod);guardar(()=>setCorral(a,k,p),'Corral '+k+': '+fN(v)+' kg para el corral').then(()=>setTimeout(render,120));return}if(t.dataset?.vsel&&t.value){const w=t.dataset.vsel,r=vrac(w);guardar(()=>setCfg({vrac:{...(S.cfg.vrac||{}),[w]:{...r,aliId:t.value,kg:+r.kg||0}}}),'Alimento cambiado');return}if(t.dataset?.asel&&t.value){const f=document.createElement('button');f.type='button';f.hidden=true;f.dataset.aa=t.dataset.asel;f.dataset.a=t.value;app.appendChild(f);f.click();f.remove();return}if(t.id==='dia'){if(t.value)V.dia=t.value>hoy()?hoy():t.value;render();return}
+app.addEventListener('change',e=>{const t=e.target;if(t.id==='mes'){V.mes=t.value;render();return}if(t.classList?.contains('fkin')){const v=Math.max(0,Math.round(N(t.value)*10)/10),D=t.dataset;let fn,msg;
+  if(D.inAk){const c=cerda(D.inAk),r=racionDe(c),e=r.e,aid=r.aliId||defAli(e);fn=async()=>{await db.doc('cerdas/'+c.id).update({rac:{[e]:{aliId:aid,kg:v}}});await desde()};msg='#'+c.numero+': '+fN(v)+' kg'}
+  else if(D.inAl){const c=cerda(D.inAl);fn=async()=>{await db.doc('cerdas/'+c.id).update({rac:{lact:{aliId:c.rac?.lact?.aliId||defAli('maternidad'),kg:v}}});await desde()};msg='#'+c.numero+': '+(v?fN(v)+' kg de lactancia':'sin lactancia')}
+  else if(D.inVk){const w=D.inVk,r=vrac(w);fn=()=>setCfg({vrac:{...(S.cfg.vrac||{}),[w]:{aliId:r.aliId||defAli('gestacion'),kg:v}}});msg=fN(v)+' kg al día'}
+  else if(D.inRbase){const e=D.inRbase,R0=S.cfg.raciones||{};fn=()=>setCfg({raciones:{...R0,[e]:{...(R0[e]||{}),aliId:R0[e]?.aliId||defAli(e),kg:v}},alimentoDesde:S.cfg.alimentoDesde||hoy()});msg='Ración base: '+fN(v)+' kg'}
+  if(fn)guardar(fn,msg).then(()=>setTimeout(render,120));return}
+ if(t.dataset?.pkt!=null&&t.classList.contains('kgin')){const a=t.dataset.ar,k=t.dataset.pkt,c=corral(k,a),v=Math.max(0,Math.round(N(t.value)*10)/10),p={kgT:v};if(!c.aliId)p.aliId=defAli(AR[a].mod);guardar(()=>setCorral(a,k,p),'Corral '+k+': '+fN(v)+' kg para el corral').then(()=>setTimeout(render,120));return}if(t.dataset?.vsel&&t.value){const w=t.dataset.vsel,r=vrac(w);guardar(()=>setCfg({vrac:{...(S.cfg.vrac||{}),[w]:{...r,aliId:t.value,kg:+r.kg||0}}}),'Alimento cambiado');return}if(t.dataset?.asel&&t.value){const f=document.createElement('button');f.type='button';f.hidden=true;f.dataset.aa=t.dataset.asel;f.dataset.a=t.value;app.appendChild(f);f.click();f.remove();return}if(t.id==='dia'){if(t.value)V.dia=t.value>hoy()?hoy():t.value;render();return}
  if(t.type==='file'){const f=t.files?.[0],im=t.closest('label')?.nextElementSibling;if(f&&im){im.src=URL.createObjectURL(f);t.nextElementSibling.textContent='Cambiar foto'}}
  if(t.name==='medId'){const m=med(t.value),fm=t.form,mi=fm.querySelector('#medinfo');if(mi){mi.textContent=medInfo(m);mi.hidden=!medInfo(m)}if(m&&(fm.dataset.f==='aplicar'||fm.dataset.f==='medicar')&&m.dosis)fm.cantidad.value=m.dosis;if(fm.dataset.f==='comprar')fm.contenido.value=m?.contenido||''}
  calc()});
