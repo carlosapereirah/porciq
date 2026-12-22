@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><meta name="av-ver" content="1797948053">
+<head><meta name="av-ver" content="1797948638">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PorcIQ · Agrovictoria</title>
@@ -75,6 +75,8 @@ body.vet #app button:not([data-go]):not([data-back]):not([data-salir]):not([data
 .okc{background:#1d7a46;color:#fff;border-radius:22px;padding:22px 26px;min-width:240px;max-width:86vw;text-align:center;box-shadow:0 10px 40px #0006;transform:scale(.9);transition:transform .2s}#okbox.on .okc{transform:scale(1)}
 .oki{width:64px;height:64px;border-radius:50%;background:#fff;color:#1d7a46;font-size:40px;font-weight:900;line-height:64px;margin:0 auto 8px}.okc b{display:block;font-size:24px}.okc span{display:block;font-size:16px;font-weight:700;margin-top:4px;opacity:.95}
 #toast.bad{font-size:18px;bottom:50%;transform:translate(-50%,50%);padding:18px 22px}
+.mbar{width:100%;display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:8px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;margin:6px 0 10px;font:inherit;color:inherit;cursor:pointer;text-align:center}.mbar span{font-weight:900;text-align:left}.mbar b{font-size:15px}.mbar.hoy{border-color:var(--red);background:#fff0f0}.mbar.hoy span,.mbar.hoy b:first-of-type{color:var(--red)}
+.jl{position:relative}.jdead{position:absolute;top:6px;right:6px;background:var(--red);color:#fff;font-weight:900;font-size:13px;border-radius:12px;padding:2px 8px}
 </style>
 </head>
 <body>
@@ -599,7 +601,7 @@ const VIEWS={};
 const AV_OPEN=new Set();
 const GRUPO=a=>a.k==='monta2'?'Celo e inseminación':a.k==='virba'?'Virbagest (sincronizar celo)':a.k==='ubicar'?'Pre-ceba: ubicar lechones':a.k==='check'?'Recelos':a.k==='ingreso'?'Pasar a maternidad':a.k==='monta'?'Celo e inseminación':a.k==='partoVivo'||a.k==='vacia'?'Partos':a.k==='destete'?'Destetes':a.k==='sanidad'?'Plan sanitario':a.go==='semen'?'Pedir semen':a.corral?'Pre-ceba: vender':a.go==='med'?'Medicamentos':a.go==='aliBodega'?'Alimento':'Otros';
 function gruposAv(L){const m=new Map();for(const a of L){const g=GRUPO(a);if(!m.has(g))m.set(g,[]);m.get(g).push(a)}return [...m]}
-VIEWS.inicio=()=>{const L=avisos();return `${esVet()?`<div class="vetban">Perfil de veterinario · solo puede ver</div><button class="btn p" type="button" data-go="diario" style="margin:4px 0 10px">Ver la bitácora de hoy</button>`:''}
+VIEWS.inicio=()=>{const L=avisos();return `${muertesBar()}${esVet()?`<div class="vetban">Perfil de veterinario · solo puede ver</div><button class="btn p" type="button" data-go="diario" style="margin:4px 0 10px">Ver la bitácora de hoy</button>`:''}
 <h2 class="sub" style="margin-top:4px">Avisos</h2>
 <div class="avisos">${L.length?gruposAv(L).map(([g,A])=>{const r=A.some(a=>a.r),urg=A.filter(a=>a.r).length;return `<details class="avg ${r?'r':''}" data-g="${esc(g)}" ${AV_OPEN.has(g)?'open':''}><summary class="av ${r?'r':''}"><span class="dot"></span><span><b>${esc(g)} <span class="cnt">${A.length}</span></b><small>${urg?urg+(urg>1?' urgentes':' urgente')+' · ':''}${esc(A.length===1?A[0].t.replace(/ · Cerda #.*/,'')+(A[0].t.match(/Cerda #.*/)?' · '+A[0].t.match(/Cerda #.*/)[0]:''):A.slice(0,4).map(a=>(a.t.match(/#\S+/)||[a.t])[0]).join(', ')+(A.length>4?'…':''))}</small></span><span class="chev">▾</span></summary><div class="avin">${A.map(a=>`<button class="av ${a.r?'r':''}" type="button" data-go="${a.go}" data-id="${esc(a.id||'')}" ${a.corral?`data-area="pc" data-corral="${esc(a.corral)}"`:''}><span class="dot"></span><span><b>${esc(a.t)}</b><small>${esc(a.s)}</small></span></button>`).join('')}</div></details>`}).join(''):`<div class="av g"><span class="dot"></span><span><b>Todo en orden</b><small>No hay nada pendiente por hoy</small></span></div>`}</div>
 <nav class="tiles">
@@ -751,7 +753,7 @@ VIEWS.aliMod=()=>{const m=V.x;if(!S.alis.length)return `${back}<h2 class="ttl">A
 VIEWS.bodegaMenu=()=>`${back}<h2 class="ttl">Bodega</h2><div class="mods"><button class="tile" type="button" data-go="pedidos"><span>Pedidos<small>${S.pedidos.filter(p=>p.estado!=='atendido').length} pendientes</small></span>${IC.caja}</button><button class="tile" type="button" data-go="bodega"><span>Medicamentos<small>compras y existencias</small></span>${IC.jer}</button><button class="tile" type="button" data-go="aliBodega"><span>Alimento<small>bultos que llegan y existencias</small></span>${IC.saco}</button></div>`;
 const proximas=()=>activas().filter(c=>{const ci=cicloAb(c.id),fm=fMonta(ci);return ci&&fm&&!ci.parto&&!ci.ingreso?.n&&!ci.vacia&&confirmada(ci)&&dif(hoy(),addD(fm,S.cfg.diasGestacion))<=(+S.cfg.diasAntes||10)}).sort((a,b)=>String(fMonta(cicloAb(a.id))).localeCompare(fMonta(cicloAb(b.id))));
 VIEWS.sala=()=>{const N=nJaulas(),E=Array.from({length:N},(_,i)=>estJaula(i+1)),half=Math.ceil(N/2);
- const mv=V.mover,card=(e,j)=>{const sel=mv&&V.origen===String(j);return `<button class="jl ${e.k}" type="button" ${mv?((e.ci||V.origen)?`data-mvm="${j}"`:'disabled'):e.ci?`data-go="hoja" data-id="${esc(e.ci.cerdaId)}"`:`data-go="f" data-k="asignar" data-x="${j}"`} aria-label="Jaula ${j}" ${sel?'style="outline:4px solid var(--pk2);outline-offset:2px"':''}>${jaulaSVG(e)}<div class="n"><span>Jaula ${j}</span><span class="tag">${mv?(sel?'Va a mover':V.origen?(e.ci?'Cambiar':'Pasar aquí'):e.t):e.t}</span></div><div class="d">${e.c?'Cerda #'+esc(e.c.numero)+'<br>':''}${esc(e.d)}</div></button>`};
+ const mv=V.mover,card=(e,j)=>{const sel=mv&&V.origen===String(j);return `<button class="jl ${e.k}" type="button" ${mv?((e.ci||V.origen)?`data-mvm="${j}"`:'disabled'):e.ci?`data-go="hoja" data-id="${esc(e.ci.cerdaId)}"`:`data-go="f" data-k="asignar" data-x="${j}"`} aria-label="Jaula ${j}" ${sel?'style="outline:4px solid var(--pk2);outline-offset:2px"':''}>${jaulaSVG(e)}${(()=>{if(!e.ci)return'';const n=S.eventos.filter(x=>x.cicloId===e.ci.id&&x.tipo==='muerte').reduce((a,x)=>a+(+x.n||1),0);return n?`<span class="jdead" title="Lechones muertos">✝ ${n}</span>`:''})()}<div class="n"><span>Jaula ${j}</span><span class="tag">${mv?(sel?'Va a mover':V.origen?(e.ci?'Cambiar':'Pasar aquí'):e.t):e.t}</span></div><div class="d">${e.c?'Cerda #'+esc(e.c.numero)+'<br>':''}${esc(e.d)}</div></button>`};
  const cnt=k=>E.filter(e=>e.k===k).length,lech=E.reduce((s,e)=>s+(e.ci&&e.k!=='esp'?Math.max(0,e.nl):0),0);
  const sin=proximas().sort((a,b)=>String(fMonta(cicloAb(a.id))).localeCompare(fMonta(cicloAb(b.id))));
  return `${back}<h2 class="ttl">Sala de maternidad</h2>
@@ -1108,6 +1110,8 @@ VIEWS.aliCompra={form:1,h:()=>!S.alis.length?`${back}<div class="empty">Todavía
 ${txt('proveedor','Proveedor (opcional)')}${fecha()}${fin()}</form>`};
 
 const evTxt=e=>e.tipo==='ajustePC'?AR[e.area||'pc'].nom+' corral '+e.corral+': cantidad corregida de '+e.antes+' a '+e.n+' ('+e.motivo+')':(['muertePC','entraPC','salePC','ventaCB','ventaPC'].includes(e.tipo)?(AR[e.area||'pc'].nom+' corral '+e.corral+': '+(e.tipo==='muertePC'?'murió 1 ('+e.causa+')':e.tipo==='entraPC'?'entraron '+e.n:e.tipo==='salePC'?'pasaron '+e.n+' a ceba':e.tipo==='ventaPC'?'vendidos '+e.n+' lechones · '+fPeso(e.total):'vendidos '+e.n+' · '+fN(e.peso)+' kg · '+fPeso(e.total))):e.tipo==='baja'?nomC(e.cerdaId)+': dada de baja ('+e.motivo+')':e.tipo==='traslado'?nomC(e.cerdaId)+': pasó de la jaula '+e.de+' a la '+e.a:e.tipo==='vacia'?nomC(e.cerdaId)+': no quedó preñada ('+e.motivo+')':e.tipo==='muerte'?nomC(e.cerdaId)+': murió lechón ('+e.causa+')':e.tipo==='traspaso'?'Equilibrio: '+nomC(e.de)+(e.tuvoDe!=null?' (parió '+e.tuvoDe+')':'')+' pasó '+e.n+' lechones a la '+nomC(e.a).toLowerCase()+(e.tuvoA!=null?' (parió '+e.tuvoA+')':''):e.tipo==='nota'?nomC(e.cerdaId)+': '+e.texto:nomC(e.cerdaId)+': '+e.tipo);
+const muertesBar=()=>{const h=hoy(),d7=addD(h,-6),M=S.eventos.filter(e=>(e.tipo==='muerte'||e.tipo==='muertePC')&&e.fecha>=d7),n=x=>x.reduce((a,e)=>a+(+e.n||1),0),nh=n(M.filter(e=>e.fecha===h)),ny=n(M.filter(e=>e.fecha===addD(h,-1))),n7=n(M);
+ return `<button class="mbar ${nh?'hoy':''}" type="button" data-go="diario"><span>✝ Muertes</span><b>hoy ${nh}</b><b>ayer ${ny}</b><b>7 días ${n7}</b></button>`};
 const esVet=()=>window.AV_ME?.rol==='veterinario';
 const hm=ts=>ts?new Date(ts).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'}):'';
 VIEWS.diario=()=>{const d=V.dia||hoy(),en=f=>f===d;
