@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><meta name="av-ver" content="1798062219">
+<head><meta name="av-ver" content="1798062832">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PorcIQ · Agrovictoria</title>
@@ -595,7 +595,7 @@ const img=(id,cls='thumb')=>id?`<a data-foto="${esc(id)}" target="_blank" rel="n
 const txt=(name,lab,val='',ph='')=>`<label class="f">${lab}</label><input type="text" name="${name}" value="${esc(val)}" placeholder="${esc(ph)}" autocomplete="off">`;
 const opts=(name,list,sel)=>`<div class="opts">${list.map(([v,t])=>`<label class="opt"><input type="radio" name="${name}" value="${esc(v)}" ${v===sel?'checked':''}><span>${t}</span></label>`).join('')}</div>`;
 const selCerda=(name='cerdaId',sel='',vacio='— Escoge la cerda —',filtro=()=>true)=>`<select name="${name}"><option value="">${vacio}</option>${activas().filter(filtro).map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>Cerda #${esc(c.numero)}${c.nombre?' · '+esc(c.nombre):''}</option>`).join('')}</select>`;
-const SOLO_VER=['bodegaMenu','bodega','aliBodega','med','catAli','catMed','pedidos'];const SOLO_ADMIN=['bodegaMenu','bodega','aliBodega','comprar','aliCompra','aliConsumo','med','acceso','catAli','catMed'],SOLO_ADMIN_F=['medEditar','aliEditar','ajustes','aliNuevo','medNuevo','venta','ventaPC','parto','cerdaEditar','pcAjuste','comCorr','claveNueva'];
+const SOLO_VER=['bodegaMenu','bodega','aliBodega','med','catAli','catMed','pedidos'];const SOLO_ADMIN=['bodegaMenu','bodega','aliBodega','comprar','aliCompra','aliConsumo','med','acceso','catAli','catMed'],SOLO_ADMIN_F=['medEditar','aliEditar','ajustes','aliNuevo','medNuevo','venta','ventaPC','parto','cerdaEditar','pcAjuste','comCorr','medAjuste','claveNueva'];
 const fin=(t='Guardar')=>`<p class="err" id="err"></p><button class="btn p" type="submit">${t}</button>`;
 const kv=L=>`<div class="kv">${L.map(([a,b])=>`<div><span>${a}</span><b>${esc(b??'—')}</b></div>`).join('')}</div>`;
 const B=(k,t,x='',cls='mini',extra='')=>`<button class="${cls}" type="button" data-go="f" data-k="${k}" data-x="${esc(x)}" ${extra}>${t}</button>`;
@@ -860,6 +860,7 @@ F.monta2=()=>{const ci=CI(),s2=serv2(ci);if(!s2)return `<h2 class="ttl">Segunda 
  return `<h2 class="ttl">Segunda inseminación · ${tit(C0())}</h2><div class="cells"><div class="cell"><span>1ra inseminación</span>${esc(hhD(s2.sv.ts))} · ${esc(m1)}</div><div class="cell"><span>Toca la 2da</span>${esc(hhD(s2.due))}</div></div>
  <form data-f="monta2">${Date.now()<s2.due-36e5?`<p class="hint" style="color:var(--red);font-weight:800">Todavía no se cumplen las 12 horas.</p>`:''}${selMacho('m2','Macho o pajilla',m1)}<p class="hint">Viene puesta la misma de la primera (${esc(m1)}). Si usó otra, cámbiela.</p>${fin('Guardar 2da inseminación')}</form>`};
 F.comCorr=()=>{const m=V.x,who=V.id,L=comidaHoy(m,who);return `<h2 class="ttl">Corregir alimento de hoy · ${esc(nomQ(who))}</h2>${L.length?`<form data-f="comCorr"><p class="hint">Cambie los kilos que de verdad se dieron. Se ajusta la bodega.</p>${L.map((i,k)=>`<label class="f">${esc(hhmm(i.ts))} · ${esc(ali(i.aliId)?.nombre||'')} · registró ${esc(i.por||'')}</label>${stepper('kg_'+i.eid,i.kg,0.5)}`).join('')}<p class="hint">Poner 0 borra esa entrega.</p>${fin()}</form>`:'<div class="empty">Hoy no hay entregas para corregir.</div>'}`};
+F.medAjuste=()=>{const m=med(V.id);if(!m)return'';const st=stockMed(m.id);return `<h2 class="ttl">Corregir cantidad · ${esc(m.nombre)}</h2><p style="font-weight:800">El sistema dice que hay <b>${esc(fN(st))} ${esc(m.unidad)}</b>.</p><form data-f="medAjuste"><label class="f">¿Cuánto hay de verdad? (${esc(m.unidad)})</label>${stepper('real',st<0?0:st,1)}<label class="f">Motivo</label>${opts('motivo',[['Error de registro','Error de registro'],['Conteo físico','Conteo físico'],['Se dañó / venció','Se dañó / venció']],'Error de registro')}<p class="hint">Lo aplicado no se borra; queda un ajuste en el historial.</p>${fin()}</form>`};
 F.ciclo=()=>{const ci=CI();return `<h2 class="ttl">Datos de la hoja · ${tit(C0())}</h2><form data-f="ciclo">
  <label class="f">N° de parto</label>${stepper('numParto',ci?.numParto||1)}
  ${fecha('fDesteteAnt','Fecha del destete anterior',ci?.fDesteteAnt||'')}${fin()}
@@ -1083,8 +1084,8 @@ VIEWS.med=()=>{const m=med(V.id);if(!m)return back;const L=S.movMed.filter(x=>x.
 <div class="stats"><div><b>${fN(stockMed(m.id))}</b><span>${esc(m.unidad)} en bodega</span></div><div><b>${fN(m.minimo||0)}</b><span>avisar cuando queden</span></div></div>
 ${medInfo(m)?`<p class="medinfo">${esc(medInfo(m))}</p>`:''}<p style="font-weight:800">${esc(fMed(m,stockMed(m.id)))}${m.contenido?' · frasco de '+fN(m.contenido)+' '+esc(m.unidad):''}${m.dosis?' · dosis usual '+fN(m.dosis)+' '+esc(m.unidad):''}</p>
 <button class="btn p" type="button" data-go="medMenu">Aplicar</button>
-<div class="two"><button class="btn" type="button" data-go="comprar" data-id="${esc(m.id)}">Cargar compra</button><button class="btn" type="button" data-go="f" data-k="medEditar" data-id="${esc(m.id)}">Cambiar aviso / nombre</button></div>
-<h3 class="sub">Movimientos</h3>${L.length?`<ul class="hist">${L.map(x=>`<li><div><b>${esc(x.ts?fhora(x.ts):fdia(x.fecha))}</b> — ${x.tipo==='compra'?`Compra: +${fN(x.cantidad)} ${esc(m.unidad)}${x.frascos?' ('+fN(x.frascos)+' × '+fN(x.contenido)+')':''}${x.costo?' · '+fPeso(x.costo):''}${x.proveedor?' · '+esc(x.proveedor):''}`:`Aplicado: ${fN(x.cantidad)} ${esc(m.unidad)} → ${esc(paraTxt(x))}`}</div><small>${x.por?'Por '+esc(x.por):''}</small></li>`).join('')}</ul>`:'<div class="empty">Sin movimientos.</div>'}`};
+<div class="two"><button class="btn" type="button" data-go="comprar" data-id="${esc(m.id)}">Cargar compra</button><button class="btn" type="button" data-go="f" data-k="medEditar" data-id="${esc(m.id)}">Cambiar aviso / nombre</button></div>${esAdmin()?`<button class="btn s" type="button" data-go="f" data-k="medAjuste" data-id="${esc(m.id)}">Corregir cantidad en bodega</button>`:''}
+<h3 class="sub">Movimientos</h3>${L.length?`<ul class="hist">${L.map(x=>`<li><div><b>${esc(x.ts?fhora(x.ts):fdia(x.fecha))}</b> — ${x.tipo==='compra'?`Compra: +${fN(x.cantidad)} ${esc(m.unidad)}${x.frascos?' ('+fN(x.frascos)+' × '+fN(x.contenido)+')':''}${x.costo?' · '+fPeso(x.costo):''}${x.proveedor?' · '+esc(x.proveedor):''}`:x.tipo==='ajuste'?`Ajuste de inventario: ${fN(-x.cantidad)>0?'+':''}${fN(-x.cantidad)} ${esc(m.unidad)}${x.motivo?' · '+esc(x.motivo):''}`:`Aplicado: ${fN(x.cantidad)} ${esc(m.unidad)} → ${esc(paraTxt(x))}`}</div><small>${x.por?'Por '+esc(x.por):''}</small></li>`).join('')}</ul>`:'<div class="empty">Sin movimientos.</div>'}`};
 const TIPOS_MED=['Hierro','Vitaminas','Antibiótico','Desparasitante','Vacuna','Antiinflamatorio','Hormona','Desinfectante','Otro'];
 const medInfo=m=>[m?.tipo,m?.desc].filter(Boolean).join(' · ');
 const UNIDADES=['ml','dosis','gramos','tabletas','frascos','sobres'];
@@ -1150,7 +1151,7 @@ VIEWS.resumen=()=>{const mes=V.mes||hoy().slice(0,7),en=f=>String(f||'').startsW
  const st=[[pa.length,'partos'],[sum(pa,c=>PN(c).NT),'nacidos totales'],[sum(pa,c=>PN(c).NV),'nacidos vivos'],[sum(pa,c=>PN(c).NM),'nacidos muertos'],[sum(pa,c=>PN(c).Mo),'momificados'],[sum(ev.filter(e=>e.tipo==='muerte'),e=>e.n),'lechones muertos en maternidad'],[sum(de,c=>c.destete.n),'destetados'],[montas,'montas'],
   [pa.length?fN(sum(pa,c=>PN(c).NV)/pa.length):'—','vivos por parto'],[kgAli,'kg de alimento gastados'],[sum(ev.filter(e=>e.tipo==='ventaPC'),e=>e.n),'lechones vendidos'],[fPeso(sum(ev.filter(e=>e.tipo==='ventaPC'),e=>e.total)),'vendido en lechones'],[sum(ev.filter(e=>e.tipo==='ventaCB'),e=>e.n),'cerdos vendidos en ceba'],[fPeso(sum(ev.filter(e=>e.tipo==='ventaCB'),e=>e.total)),'vendido en ceba'],[mm.filter(m=>m.tipo==='aplicacion').length,'aplicaciones de medicamento'],[fPeso(sum(mm.filter(m=>m.tipo==='compra'),m=>m.costo)),'gastado en medicamentos'],[fPeso(sum(ma.filter(m=>m.tipo==='compra'),m=>m.costo)),'gastado en alimento']];
  const rows=[...ev.filter(e=>e.tipo!=='alta').map(e=>({c:'eventos',id:e.id,f:e.fecha,ts:e.ts,t:evTxt(e),p:e.por})),
-  ...mm.map(m=>({cp:m.tipo==='compra',c:'movMed',id:m.id,f:m.fecha,ts:m.ts,t:m.tipo==='compra'?'Compra '+(med(m.medId)?.nombre||'?')+': +'+fN(m.cantidad)+' '+(med(m.medId)?.unidad||'')+(m.costo?' · '+fPeso(m.costo):''):(med(m.medId)?.nombre||'?')+': '+fN(m.cantidad)+' '+(med(m.medId)?.unidad||'')+' → '+paraTxt(m),p:m.por})),
+  ...mm.map(m=>({cp:m.tipo==='compra',c:'movMed',id:m.id,f:m.fecha,ts:m.ts,t:m.tipo==='compra'?'Compra '+(med(m.medId)?.nombre||'?')+': +'+fN(m.cantidad)+' '+(med(m.medId)?.unidad||'')+(m.costo?' · '+fPeso(m.costo):''):m.tipo==='ajuste'?'Ajuste de inventario '+(med(m.medId)?.nombre||'?')+': '+fN(-m.cantidad)+' '+(med(m.medId)?.unidad||''):(med(m.medId)?.nombre||'?')+': '+fN(m.cantidad)+' '+(med(m.medId)?.unidad||'')+' → '+paraTxt(m),p:m.por})),
   ...ma.map(m=>({cp:m.tipo==='compra',c:'movAli',id:m.id,f:m.fecha,ts:m.ts,t:(m.tipo==='compra'?'Llegó ':'Gasto extra ')+(ali(m.aliId)?.nombre||'alimento')+': '+fKg(kgMov(m),ali(m.aliId))+(m.costo?' · '+fPeso(m.costo):''),p:m.por}))]
   .sort((a,b)=>String(b.f).localeCompare(String(a.f))||(b.ts||0)-(a.ts||0));
  return `${back}<h2 class="ttl">Resumen del mes</h2><input type="month" id="mes" value="${esc(mes)}" aria-label="Mes">
@@ -1310,6 +1311,8 @@ const H={
  async comCorr(d){if(!esAdmin())return'Solo el administrador corrige el alimento.';const m=V.x,who=V.id,id=hoy()+'_'+m,L=comidaHoy(m,who),up={};let ch=0;
   for(const i of L){const v=Math.max(0,Math.round(N(d.get('kg_'+i.eid))*100)/100);if(v!==+i.kg){up[i.eid]=v?{kg:v,corrigio:yo||'',antes:+i.kg}:null;ch++}}
   if(!ch)return'No cambió nada.';return await guardar(()=>db.doc('comida/'+id).update({items:up}),'Alimento corregido')&&atras()},
+ async medAjuste(d){if(!esAdmin())return'Solo el administrador corrige la bodega.';const m=med(V.id),st=stockMed(m.id),r=N(d.get('real'));if(d.get('real')===''||!(r>=0))return'Escriba cuánto hay.';if(Math.abs(r-st)<1e-9)return'Es la misma cantidad.';
+  return await guardar(()=>db.collection('movMed').add({medId:m.id,tipo:'ajuste',cantidad:Math.round((st-r)*100)/100,motivo:d.get('motivo')||'',fecha:hoy(),...marca()}),m.nombre+': ahora '+fN(r)+' '+m.unidad)&&atras()},
  async monta2(d){const ci=CI(),s2=serv2(ci);if(!s2)return'No hay segunda inseminación pendiente.';const m=d.get('m2')==='__otro'?T(d,'m2o'):T(d,'m2');if(!m)return'Escoja el macho o la pajilla.';
   const sv=[...ci.servicios];const u={...sv[sv.length-1]};u.machos=[...(u.machos||[]).filter(Boolean),m];u.ts2=Date.now();u.por2=yo||'';sv[sv.length-1]=u;
   return await guardar(()=>upCi({servicios:sv}),'2da inseminación registrada')&&atras()},
