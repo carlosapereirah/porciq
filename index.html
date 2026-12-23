@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><meta name="av-ver" content="1797969423">
+<head><meta name="av-ver" content="1798062219">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PorcIQ · Agrovictoria</title>
@@ -80,6 +80,7 @@ body.vet #app button:not([data-go]):not([data-back]):not([data-salir]):not([data
 .kgin{width:100%;min-height:48px;text-align:center;font-size:22px;font-weight:900;border:1.5px solid var(--line);border-radius:12px;background:#fff}
 .fkw{position:relative;display:block}.fkin{width:100%;min-height:34px;text-align:center;font-size:17px;font-weight:900;border:1.5px solid var(--line);border-radius:10px;background:#fff;padding:2px 18px 2px 4px!important}.fkw i{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-style:normal;font-size:11px;font-weight:800;opacity:.6;pointer-events:none}.fbase .fk{grid-template-columns:40px minmax(0,1fr) 40px}
 .fcorr{margin-top:6px;width:100%;min-height:30px;border-radius:8px;border:1.5px dashed var(--soft);background:none;font-weight:800;font-size:12px;color:var(--soft);cursor:pointer}
+.aliD>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer}.aliD>summary::-webkit-details-marker{display:none}.aliD>summary b{flex:1}.aliD .chev{font-size:20px;transition:transform .2s}.aliD[open] .chev{transform:rotate(180deg)}.aliB{margin-top:6px}
 </style>
 </head>
 <body>
@@ -1100,10 +1101,10 @@ VIEWS.aliBodega=()=>{const cur=comp();
 <p class="auto">Hoy se ha dado: ${(()=>{const t={};for(const d of S.comida.filter(x=>x.fecha===hoy()))for(const i of itemsC(d))t[i.aliId]=(t[i.aliId]||0)+ +i.kg;return Object.keys(t).length?Object.entries(t).map(([id,kg])=>esc(ali(id)?.nombre)+' '+esc(fKg(kg,ali(id)))).join(' · '):'nada todavía'})()}</p>
 <div style="margin-top:16px">${S.alis.length?S.alis.map(a=>{const s=stockAli(a.id),u=usoDiario(a.id),d=u>0?Math.floor(s/u):null,low=s<=minKg(a)||(d!==null&&d<=5);
  const L=[...S.movAli.filter(x=>x.aliId===a.id).map(x=>({f:x.fecha,ts:x.ts,t:(x.tipo==='compra'?'Llegaron ':'Gasto extra ')+fKg(kgMov(x),a)+(x.lote?' · '+x.lote:''),p:x.por})),...S.consumo.filter(x=>+x.porAli?.[a.id]).map(x=>({f:x.id,ts:0,t:'Ración del día: '+fKg(x.porAli[a.id],a),p:'',auto:1})),...S.comida.map(x=>({f:x.fecha,k:itemsC(x).filter(i=>i.aliId===a.id).reduce((s,i)=>s+ +i.kg,0),m:x.mod})).filter(x=>x.k>0).map(x=>({f:x.f,ts:0,t:'Se dio en '+(MODS[x.m]||'')+': '+fKg(x.k,a),p:'',auto:1}))].sort((x,y)=>String(y.f).localeCompare(String(x.f))||(y.ts||0)-(x.ts||0)).slice(0,6);
- return `<div class="card"><div class="row"><b style="font-size:21px">${esc(a.nombre)}</b><span style="font-size:22px;font-weight:900;${low?'color:var(--red)':''}">${esc(fKg(s,a))}</span></div>
+ return `<details class="card aliD" data-g="ali_${esc(a.id)}" ${AV_OPEN.has('ali_'+a.id)?'open':''}><summary><b style="font-size:21px">${esc(a.nombre)}</b><span style="font-size:22px;font-weight:900;${low?'color:var(--red)':''}">${esc(fKg(s,a))}</span><span class="chev">▾</span></summary>${low?'<div style="color:var(--red);font-weight:900;margin-top:2px">Hace falta comprar</div>':''}<div class="aliB">
 <div class="muted" style="font-weight:700;font-size:16px;margin-top:4px">${fN(s)} kg · bulto de ${fN(kgB(a))} kg · hoy se dio ${esc(fN(comidaKg(a.id,hoy())))} kg · últimos 7 días ${esc(fN(comidaKg(a.id,addD(hoy(),-6))))} kg${low?' · <b style="color:var(--red)">Hace falta comprar</b>':''}</div>
 ${L.length?`<ul class="hist" style="margin-top:6px">${L.map(x=>`<li style="padding:8px 0"><b>${esc(x.ts?fhora(x.ts):fdia(x.f))}</b> — ${esc(x.t)}<br><small>${x.auto?'Registrado por el encargado':x.p?'Por '+esc(x.p):''}</small></li>`).join('')}</ul>`:''}
-<button class="mini" type="button" data-go="f" data-k="aliEditar" data-x="${esc(a.id)}">Cambiar datos</button></div>`}).join(''):'<div class="empty">No hay alimentos. Créelos en Ajustes → Alimentos.</div>'}</div>`};
+<button class="mini" type="button" data-go="f" data-k="aliEditar" data-x="${esc(a.id)}">Cambiar datos</button></div></details>`}).join(''):'<div class="empty">No hay alimentos. Créelos en Ajustes → Alimentos.</div>'}</div>`};
 const selAli=n=>`<select name="aliId">${S.alis.length?'<option value="">— Escoge —</option>':''}${S.alis.map(a=>`<option value="${esc(a.id)}">${esc(a.nombre)} (quedan ${esc(fKg(stockAli(a.id),a))})</option>`).join('')}${n?`<option value="nuevo" ${S.alis.length?'':'selected'}>+ Es un alimento nuevo</option>`:''}</select>`;
 VIEWS.aliConsumo={form:1,h:()=>S.alis.length?`${back}<h2 class="ttl">Gasto extra de alimento</h2><p style="font-weight:700">Solo lo que se gastó aparte de la ración diaria (por ejemplo lechones u otros animales).</p><form data-f="aliConsumo">
 <label class="f">¿Cuál alimento?</label>${selAli(false)}<label class="f">¿Cuántos kilos?</label>${stepper('kg','',1)}
@@ -1201,7 +1202,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[data-foto],a[h
   b.querySelector('img').src=u;b.classList.add('on')};
  const u=a.getAttribute('href');if(u&&!u.startsWith('/_blob/')||!a.dataset.foto)return abrir(u);
  if(window.AV_FOTOS){let n=0;const t=setInterval(()=>{const h=a.getAttribute('href');if(h&&!h.startsWith('/_blob/')){clearInterval(t);abrir(h)}else if(++n>40){clearInterval(t);toast('No se pudo abrir la foto',true)}},100);window.AV_FOTOS()}else abrir(u)},true);
-app.addEventListener('toggle',e=>{const d=e.target;if(d.classList?.contains('avg'))d.open?AV_OPEN.add(d.dataset.g):AV_OPEN.delete(d.dataset.g)},true);
+app.addEventListener('toggle',e=>{const d=e.target;if(d.classList?.contains('avg')||d.classList?.contains('aliD'))d.open?AV_OPEN.add(d.dataset.g):AV_OPEN.delete(d.dataset.g)},true);
 app.addEventListener('click',async e=>{const t=e.target;
  const s=t.closest('[data-d]');if(s){const i=s.parentElement.querySelector('input');i.value=Math.max(0,Number(((+i.value||0)+ +s.dataset.d).toFixed(2)));if(i.max!==''&&+i.value>+i.max){i.value=i.max;toast('Máximo '+i.max,true)}i.dispatchEvent(new Event('input',{bubbles:true}));return}
  if(t.closest('[data-back]'))return atras();
