@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><meta name="av-ver" content="1798062832">
+<head><meta name="av-ver" content="1798130378">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PorcIQ · Agrovictoria</title>
@@ -111,6 +111,8 @@ main{max-width:760px;margin:auto;padding:14px 16px 90px}
 .av{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:14px;border-radius:16px;border:0;background:var(--yel);font-weight:800;min-height:60px}
 .av.r{background:var(--redbg);color:var(--red)}
 .av.g{background:var(--okbg);color:var(--ok)}
+.av.hoy{background:#ffd9b8;color:#8a3a00}.av.hoy .dot{background:#e8730c}
+.avd{margin-left:auto;font-style:normal;font-weight:900;font-size:12px;white-space:nowrap;padding:3px 8px;border-radius:10px;background:rgba(255,255,255,.6);align-self:flex-start}
 .av b{display:block;font-size:19px}
 .av small{display:block;font-weight:700;font-size:16px;opacity:.85}
 .avg{border-radius:16px}.avg>summary{list-style:none;cursor:pointer}.avg>summary::-webkit-details-marker{display:none}.avg .chev{margin-left:auto;font-size:22px;transition:transform .2s}.avg[open] .chev{transform:rotate(180deg)}.avg .cnt{display:inline-block;min-width:28px;padding:0 8px;border-radius:14px;background:rgba(0,0,0,.12);text-align:center;font-size:16px;vertical-align:middle}.avg .avin{display:grid;gap:6px;padding:6px 0 4px 18px}.avg .avin .av{min-height:52px;padding:10px 12px}.avg .avin .av b{font-size:17px}.avg .avin .av small{font-size:15px}
@@ -583,7 +585,10 @@ function avisos(){const L=[];
   else if(s<=min||(dias!==null&&dias<=5))L.push({o:'1',r:dias!==null&&dias<=2,t:'Falta alimento: '+a.nombre,s:'Quedan '+fKg(s,a)+(dias!==null?' · alcanza unos '+dias+' días':''),go:esAdmin()?'aliBodega':'pedidos'})}
  for(const ci of porUbicar())L.push({k:'ubicar',r:dif(ci.destete.fecha,hoy())>=1,t:'Ubicar lechones · Cerda #'+(cerda(ci.cerdaId)?.numero||'?'),s:ci.destete.n+' lechones destetados esperando corral de pre-ceba',go:'area',corral:'u'});
  if(esAdmin())for(const p of S.pedidos.filter(x=>x.estado!=='atendido'))L.push({o:'0',r:true,t:'Pedido de '+(p.tipo==='alimento'?'alimento':'medicina')+(p.por?' de '+p.por:''),s:(p.items||[]).map(i=>(i.cantidad?i.cantidad+' '+i.unidad+' de ':'')+i.nombre).join(', ')||p.nota||'',go:'pedidos'});
- return L.sort((a,b)=>(b.r-a.r)||String(a.o).localeCompare(String(b.o)))}
+ return L.sort((a,b)=>(rkA(a)-rkA(b))||String(a.o).localeCompare(String(b.o)))}
+const rkA=a=>{const h=hoy(),o=String(a.o||'');return a.r?0:(o==='0'||o<=h)?1:2};
+const cuandoA=a=>{const h=hoy(),o=String(a.o||'');if(a.r)return o!=='0'&&o<h?'Atrasado':'Urgente';if(o==='0'||o<=h)return'Hoy';const d=dif(h,o);return d===1?'Mañana':'En '+d+' días · '+fcor(o)};
+const clsA=k=>k===0?'r':k===1?'hoy':'';
 
 /* ---------- piezas ---------- */
 const back='<button class="back" type="button" data-back>&larr; Volver</button>';
@@ -605,10 +610,10 @@ const tit=c=>`Cerda #${esc(c?.numero)}`;
 const VIEWS={};
 const AV_OPEN=new Set();
 const GRUPO=a=>a.k==='monta2'?'Celo e inseminación':a.k==='virba'?'Virbagest (sincronizar celo)':a.k==='ubicar'?'Pre-ceba: ubicar lechones':a.k==='check'?'Recelos':a.k==='ingreso'?'Pasar a maternidad':a.k==='monta'?'Celo e inseminación':a.k==='partoVivo'||a.k==='vacia'?'Partos':a.k==='destete'?'Destetes':a.k==='sanidad'?'Plan sanitario':a.go==='semen'?'Pedir semen':a.corral?'Pre-ceba: vender':a.go==='med'?'Medicamentos':a.go==='aliBodega'?'Alimento':'Otros';
-function gruposAv(L){const m=new Map();for(const a of L){const g=GRUPO(a);if(!m.has(g))m.set(g,[]);m.get(g).push(a)}return [...m]}
+function gruposAv(L){const m=new Map();for(const a of L){const g=GRUPO(a);if(!m.has(g))m.set(g,[]);m.get(g).push(a)}return [...m].sort((x,y)=>(Math.min(...x[1].map(rkA))-Math.min(...y[1].map(rkA)))||String(x[1][0].o).localeCompare(String(y[1][0].o)))}
 VIEWS.inicio=()=>{const L=avisos();return `${muertesBar()}${esVet()?`<div class="vetban">Perfil de veterinario · solo puede ver</div><button class="btn p" type="button" data-go="diario" style="margin:4px 0 10px">Ver la bitácora de hoy</button>`:''}
 <h2 class="sub" style="margin-top:4px">Avisos</h2>
-<div class="avisos">${L.length?gruposAv(L).map(([g,A])=>{const r=A.some(a=>a.r),urg=A.filter(a=>a.r).length;return `<details class="avg ${r?'r':''}" data-g="${esc(g)}" ${AV_OPEN.has(g)?'open':''}><summary class="av ${r?'r':''}"><span class="dot"></span><span><b>${esc(g)} <span class="cnt">${A.length}</span></b><small>${urg?urg+(urg>1?' urgentes':' urgente')+' · ':''}${esc(A.length===1?A[0].t.replace(/ · Cerda #.*/,'')+(A[0].t.match(/Cerda #.*/)?' · '+A[0].t.match(/Cerda #.*/)[0]:''):A.slice(0,4).map(a=>(a.t.match(/#\S+/)||[a.t])[0]).join(', ')+(A.length>4?'…':''))}</small></span><span class="chev">▾</span></summary><div class="avin">${A.map(a=>`<button class="av ${a.r?'r':''}" type="button" data-go="${a.go}" data-id="${esc(a.id||'')}" ${a.corral?`data-area="pc" data-corral="${esc(a.corral)}"`:''}><span class="dot"></span><span><b>${esc(a.t)}</b><small>${esc(a.s)}</small></span></button>`).join('')}</div></details>`}).join(''):`<div class="av g"><span class="dot"></span><span><b>Todo en orden</b><small>No hay nada pendiente por hoy</small></span></div>`}</div>
+<div class="avisos">${L.length?gruposAv(L).map(([g,A0])=>{const A=[...A0].sort((a,b)=>(rkA(a)-rkA(b))||String(a.o).localeCompare(String(b.o))),k=Math.min(...A.map(rkA)),urg=A.filter(a=>a.r).length,nh=A.filter(a=>rkA(a)===1).length,c=clsA(k);return `<details class="avg ${c}" data-g="${esc(g)}" ${AV_OPEN.has(g)?'open':''}><summary class="av ${c}"><span class="dot"></span><span><b>${esc(g)} <span class="cnt">${A.length}</span></b><small>${urg?urg+(urg>1?' urgentes':' urgente')+' · ':''}${nh?nh+' para hoy · ':''}${!urg&&!nh?esc(cuandoA(A[0]))+' · ':''}${esc(A.length===1?A[0].t.replace(/ · Cerda #.*/,'')+(A[0].t.match(/Cerda #.*/)?' · '+A[0].t.match(/Cerda #.*/)[0]:''):A.slice(0,4).map(a=>(a.t.match(/#\S+/)||[a.t])[0]).join(', ')+(A.length>4?'…':''))}</small></span><span class="chev">▾</span></summary><div class="avin">${A.map(a=>`<button class="av ${clsA(rkA(a))}" type="button" data-go="${a.go}" data-id="${esc(a.id||'')}" ${a.corral?`data-area="pc" data-corral="${esc(a.corral)}"`:''}><span class="dot"></span><span><b>${esc(a.t)}</b><small>${esc(a.s)}</small></span><em class="avd">${esc(cuandoA(a))}</em></button>`).join('')}</div></details>`}).join(''):`<div class="av g"><span class="dot"></span><span><b>Todo en orden</b><small>No hay nada pendiente por hoy</small></span></div>`}</div>
 <nav class="tiles">
 <button class="tile" type="button" data-go="gestacion">${IC.pig}<span>Sala de gestación</span></button>
 <button class="tile" type="button" data-go="sala">${IC.caja}<span>Sala de maternidad</span></button>
